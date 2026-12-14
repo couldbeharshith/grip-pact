@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GripPact · Would you let go?</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="handoff.css">
+</head>
+<body>
+  <header>
+    <strong><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3"><path d="M11 4H3v24h8m10-24h8v24h-8"/><circle cx="16" cy="16" r="6"/></svg>GripPact</strong>
+    <nav><a href="arena/">QNX lab</a><a href="https://github.com/couldbeharshith/grip-pact">Source ↗</a></nav>
+  </header>
+  <main>
+    <h1>Would you let go?</h1>
+    <p>A robot hands off a silicon wafer. Its vacuum reading is 45 ms old.</p>
+    <div class="controls">
+      <div role="group" aria-label="Vacuum condition">
+        <button id="leak" aria-pressed="true">Leaking seal</button>
+        <button id="stable" aria-pressed="false">Stable seal</button>
+      </div>
+      <button id="play" disabled>▶ &nbsp; Run handoff</button>
+    </div>
+    <div class="rigs">
+      <section>
+        <h2>Last acknowledgment</h2>
+        <div id="left" class="model"></div>
+        <b id="ack">Trusts the earlier OK</b>
+      </section>
+      <section>
+        <h2>GripPact</h2>
+        <div id="right" class="model"></div>
+        <b id="guard">Checks support at release</b>
+      </section>
+    </div>
+    <div class="result" role="status" id="result">Both robots need 65 kPa of suction to release the wafer.</div>
+    <footer>
+      <span>Simulated motion · QNX 8.0 sweep data</span>
+      <a href="arena/?case=kill">Replay a broker crash →</a>
+    </footer>
+  </main>
+  <script type="module" src="handoff.js"></script>
+</body>
+</html>
