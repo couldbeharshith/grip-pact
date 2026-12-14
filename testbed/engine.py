@@ -33,6 +33,7 @@ FAULTS = [
     "sync_stall",
     "driver_stall",
 ]
+
 EXTRA = [
     "kill_armed",
     "kill_recovery",
@@ -43,6 +44,7 @@ EXTRA = [
     "kill_worker_armed",
     "kill_worker_recover",
 ]
+
 WORKERS = {
     "worker_clean",
     "worker_stall",
@@ -50,6 +52,7 @@ WORKERS = {
     "kill_worker_armed",
     "kill_worker_recover",
 }
+
 CRASH = {
     "kill_pending": "kill_pending",
     "kill_worker_armed": "kill_before_dispatch",
@@ -59,6 +62,7 @@ CRASH = {
     "kill_armed": "kill_before_dispatch",
     "kill_recovery": "kill_in_recovery",
 }
+
 FIELDS = {
     "rounds": (1, 5),
     "lease": (80, 500),
@@ -67,6 +71,7 @@ FIELDS = {
     "capacity": (0, 500000),
     "recovery": (80, 500),
 }
+
 RULES = {
     "before": (0, 100000),
     "after": (0, 100000),
@@ -111,21 +116,25 @@ def compile_plan(req):
         and req["scene"] in PLANS,
         "Unknown scene",
     )
+
     plan = req["plan"]
     check(set(plan) == {"jobs", "resources"}, "Plan shape")
     jobs = plan["jobs"]
     resources = plan["resources"]
+
     check(
         type(resources) is list
         and 1 <= len(resources) <= 16
         and len(set(resources)) == len(resources),
         "Resources",
     )
+
     for resource in resources:
         label(resource)
     check(type(jobs) is list and 1 <= len(jobs) <= 6, "Job count")
     target = number(req["target"], 0, len(jobs) - 1)
     data = [len(jobs), (FAULTS + EXTRA).index(req["fault"]), target]
+
     for j in jobs:
         check(set(j) == set(FIELDS) | {"name", "mask", "peers"}, "Job fields")
         label(j["name"])
@@ -133,6 +142,7 @@ def compile_plan(req):
         check(type(peers) is list and 2 <= len(peers) <= 5, "Peer count")
         data.extend([number(j["mask"], 1, (1 << len(resources)) - 1), len(peers)])
         data.extend(number(j[k], *v) for k, v in FIELDS.items())
+
         for p in peers:
             check(set(p) == set(RULES) | {"name", "unit"}, "Participant fields")
             label(p["name"])
@@ -141,10 +151,12 @@ def compile_plan(req):
             check(
                 max(p["minimum"], p["post"]) <= p["maximum"], "Minimum exceeds maximum"
             )
+
         units = {p["unit"] for p in peers if p["weight"]}
         check(len(units) <= 1, "Combined capacity requires identical units")
         check(not j["capacity"] or units, "Capacity requires a contributor")
         check(all(unit.strip() for unit in units), "Missing capacity unit")
+
     data.append(number(req["victim"], 0, len(jobs[target]["peers"]) - 1))
     return (" ".join(map(str, data)) + "\n").encode("ascii")
 
@@ -165,6 +177,7 @@ def certify(job, samples, stamp, *, pre=True, search=True):
     # Mirror the dispatch decision using exact sample times, independent of displayed microseconds.
     floors = []
     horizons = []
+
     for i, p in enumerate(job["peers"]):
         age = stamp - samples[i]["stamp_ns"]
         check(0 <= age < job["lease"] * 10**6, "Expired at dispatch")
@@ -175,6 +188,7 @@ def certify(job, samples, stamp, *, pre=True, search=True):
             and samples[i]["value"] <= p["maximum"],
             "Unsafe grant",
         )
+
         floors.append(bound)
         horizons.append(horizon)
     capacity = sum(p["weight"] * v for p, v in zip(job["peers"], floors))
@@ -184,6 +198,7 @@ def certify(job, samples, stamp, *, pre=True, search=True):
     # Search a single underestimated decay parameter. Hold other peers at their
     # projected floors. Only return witnesses that breach the confirmation guard.
     witnesses = []
+
     for i, p in enumerate(job["peers"]):
         if not p["loss"]:
             continue
@@ -204,6 +219,7 @@ def certify(job, samples, stamp, *, pre=True, search=True):
                 hi = mid
             else:
                 lo = mid
+
         values = floors.copy()
         values[i] = floor_value(samples[i]["value"] - p["error"], hi, horizons[i])
         witnesses.append({"peer": i, "rate": hi, "after": values})
@@ -221,12 +237,14 @@ def check_restart(req, rows, servers, ids):
     markers = [i for i, r in enumerate(sequence) if r.get("event") in CRASH.values()]
     restores = [r["j"] for r in sequence if r.get("event") == "restore"]
     check(sequence[0] == servers[0], "Missing initial broker")
+
     if len(servers) == 1:
         check(
             not markers and not restores and not any("killed" in r for r in rows),
             "Spurious restart",
         )
         return
+
     check(
         req["fault"] in CRASH
         and len(markers) == 1
@@ -234,6 +252,7 @@ def check_restart(req, rows, servers, ids):
         and sum("killed" in r for r in rows) == 1,
         "Incomplete crash sequence",
     )
+
     i = markers[0]
     check(
         sequence[i].get("event") == CRASH[req["fault"]]
@@ -242,16 +261,19 @@ def check_restart(req, rows, servers, ids):
         and sequence[i]["log_ns"] // 1000 <= servers[1]["us"],
         "Broker death order",
     )
+
     i += 3
     for j in ids:
         check(i < len(sequence), "Missing restore")
         row = sequence[i]
+
         check(
             row.get("event") == "restore"
             and row["j"] == j
             and row["us"] >= servers[1]["us"],
             "Missing ordered restore",
         )
+
         i += 1
         phase = row["state"]
         if phase in ("safe", "locked", "done", "denied"):
@@ -259,12 +281,14 @@ def check_restart(req, rows, servers, ids):
         reason = {"wait": "restart_cancel", "recover": "recovery_interrupted"}.get(
             phase, "unknown_outcome"
         )
+
         check(
             i < len(sequence)
             and sequence[i].get("event") == reason
             and sequence[i]["j"] == j,
             "Missing restart disposition",
         )
+
         i += 1
 
 
@@ -274,6 +298,7 @@ def pulse_history(rows):
     ends = [i for i, r in enumerate(rows) if "stopped" in r or "complete" in r]
     check(len(arms) == len(starts) == len(ends), "Missing timer history")
     full = []
+
     for n, (start, arm, end) in enumerate(zip(starts, arms, ends)):
         pid = rows[start]["server"]
         check(
@@ -282,6 +307,7 @@ def pulse_history(rows):
             and (n == 0 or ends[n - 1] < start),
             "Timer order",
         )
+
         if n < len(starts) - 1:
             check(
                 rows[end].get("stopped") == pid and rows[end + 1].get("killed") == pid,
@@ -289,6 +315,7 @@ def pulse_history(rows):
             )
         else:
             check("complete" in rows[end], "Missing final timer history")
+
         times = rows[end]["pulse_ns"]
         check(
             times
@@ -297,6 +324,7 @@ def pulse_history(rows):
             and times[0] // 1000 >= rows[start]["us"],
             "Timer setup mismatch",
         )
+
         for row in rows[start + 1 : arm]:
             if "event" in row:
                 check(
@@ -313,12 +341,14 @@ def pulse_history(rows):
                     ),
                     "Request before timer setup",
                 )
+
         for row in rows[arm + 1 : end]:
             if "event" in row:
                 check(row["log_ns"] >= times[0], "Event before timer")
         if n < len(starts) - 1:
             check(times[-1] <= rows[end - 1]["log_ns"], "Callback after crash")
         full.extend(times if not n else times[1:])
+
     check(all(b >= a for a, b in zip(full, full[1:])), "Reversed callback")
     return full
 
@@ -334,6 +364,7 @@ def check_pulses(summary, server, last_log):
         and all(type(t) is int for t in times),
         "Pulse history",
     )
+
     gaps = [b - a for a, b in zip(times, times[1:])]
     check(
         min(gaps) >= 0 and max(gaps) // 1000 == summary["max_gap_us"],
@@ -350,6 +381,7 @@ def check_application(job, plant, events, fault):
         and (applied > 0) == (plant["applications"] == 1),
         "Application timestamp",
     )
+
     receipt = plant["received_ns"]
     check(
         type(receipt) is int
@@ -357,6 +389,7 @@ def check_application(job, plant, events, fault):
         and (not receipt or (issued and events["dispatch_once"]["log_ns"] <= receipt)),
         "Noncausal grant receipt",
     )
+
     if issued and fault in ("slow", "driver_stall"):
         check(receipt, "Missing driver receipt")
     if applied:
@@ -364,12 +397,14 @@ def check_application(job, plant, events, fault):
             receipt and receipt <= applied < issued + job["budget"] * 10**6,
             "Application outside grant deadline",
         )
+
         for event in ("actuator_timeout", "compensated", "feedback_timeout"):
             if event in events:
                 check(
                     applied <= events[event]["decision_ns"],
                     "Application after recovery",
                 )
+
     secured = plant["secured_ns"]
     check(
         type(secured) is int
@@ -378,6 +413,7 @@ def check_application(job, plant, events, fault):
         and (not secured or applied < secured),
         "Endpoint feedback order",
     )
+
     rejection, rejected = plant["rejection"], plant["rejected_ns"]
     check(
         type(rejected) is int
@@ -386,6 +422,7 @@ def check_application(job, plant, events, fault):
         and bool(rejected) == bool(rejection),
         "Rejection evidence",
     )
+
     if rejection:
         check(
             issued
@@ -396,10 +433,12 @@ def check_application(job, plant, events, fault):
             ),
             "Stale endpoint command",
         )
+
     injection = plant["injection"]
     start, end = plant["stall_begin_ns"], plant["stall_end_ns"]
     if fault in ("kill_pending", "kill_worker_recover"):
         marker = CRASH[fault]
+
         check(
             injection == (FAULTS + EXTRA).index(fault)
             and "sync_pending" in events
@@ -410,6 +449,7 @@ def check_application(job, plant, events, fault):
             and "intent_synced" not in events,
             "Interrupted sync",
         )
+
         return
     if not injection:
         check(start == end == 0, "Unlabeled stall")
@@ -419,6 +459,7 @@ def check_application(job, plant, events, fault):
             and not ("sync_pending" in events and fault == "worker_stall"),
             "Missing delay evidence",
         )
+
         return
     check(
         fault in ("slow", "driver_stall", "sync_stall", "worker_stall")
@@ -427,6 +468,7 @@ def check_application(job, plant, events, fault):
         and 0 < start < end,
         "Fault injection mismatch",
     )
+
     if fault == "worker_stall":
         check(
             "sync_pending" in events
@@ -439,6 +481,7 @@ def check_application(job, plant, events, fault):
         )
     elif fault == "sync_stall":
         intent = events["intent_synced"]
+
         check(
             intent["decision_ns"] <= start < end <= intent["stamp_ns"]
             and end - start >= (job["lease"] + 10) * 10**6
@@ -454,6 +497,7 @@ def check_application(job, plant, events, fault):
             >= (job["budget"] + (30 if fault == "slow" else 10)) * 10**6,
             "Driver stall duration",
         )
+
         if "compensated" in events:
             check(end < events["compensated"]["decision_ns"], "Driver still stalled")
         if fault == "slow":
@@ -487,6 +531,7 @@ def audit(req, rows):
     jobs = req["plan"]["jobs"]
     ids = range(len(jobs))
     servers = [r for r in rows if "server" in r]
+
     check(
         len(servers) in (1, 2)
         and all(
@@ -495,12 +540,14 @@ def audit(req, rows):
         ),
         "Server sequence",
     )
+
     if len(servers) == 2:
         check(
             servers[0]["server"] != servers[1]["server"]
             and {"killed": servers[0]["server"]} in rows,
             "Missing broker death",
         )
+
     kinds = {
         "server",
         "actor",
@@ -512,6 +559,7 @@ def audit(req, rows):
         "exit",
         "plant",
     }
+
     check(
         all(len(kinds.intersection(r)) == 1 for r in rows), "Unknown or ambiguous row"
     )
@@ -521,6 +569,7 @@ def audit(req, rows):
         and all(type(s["server"]) is int and s["server"] > 0 for s in servers),
         "Invalid broker PID",
     )
+
     actors = {(r["j"], r["peer"]): r["actor"] for r in rows if "actor" in r}
     exits = {r["exit"]: r["code"] for r in rows if "exit" in r}
     check(
@@ -533,6 +582,7 @@ def audit(req, rows):
         ),
         "Process census",
     )
+
     plant = {r["plant"]: r for r in rows if "plant" in r}
     complete = [r for r in rows if "complete" in r]
     check(len(complete) == 1 and set(plant) == set(ids), "Incomplete run")
@@ -542,6 +592,7 @@ def audit(req, rows):
         and len(plant) == sum("plant" in r for r in rows),
         "Duplicate census",
     )
+
     check(
         rows[0] == servers[0]
         and rows[-len(jobs) :] == [plant[j] for j in ids]
@@ -549,6 +600,7 @@ def audit(req, rows):
         and all("exit" in r for r in rows[-len(jobs) - len(actors) : -len(jobs)]),
         "Incomplete terminal census",
     )
+
     endpoints = {p["endpoint"] for p in plant.values()}
     check(
         len(endpoints) == 1
@@ -557,6 +609,7 @@ def audit(req, rows):
         and not endpoints.intersection(s["server"] for s in servers),
         "Independent endpoint identity",
     )
+
     held = set()
     grants = set()
     tokens = {}
@@ -574,6 +627,7 @@ def audit(req, rows):
     restored = set()
     last_log = event_index = 0
     reasons = [None] * len(jobs)
+
     for r in rows:
         if "server" in r:
             event_index = 0
@@ -594,6 +648,7 @@ def audit(req, rows):
                 event not in events[j] and last_log <= r["decision_ns"] <= r["log_ns"],
                 "Duplicate or noncausal staging",
             )
+
         events[j][event] = r
         prev = state[j]
         seen = samples[j]
@@ -606,6 +661,7 @@ def audit(req, rows):
             "sync_pending",
             "restore",
         }
+
         # WAL indexes appends. Worker synchronization completes later.
         appended = event == "sync_pending" or (
             durable and not (event == "intent_synced" and "sync_pending" in events[j])
@@ -613,6 +669,7 @@ def audit(req, rows):
         check(
             r["us"] >= t and r["wal"] == wal + int(appended), "Time or ledger sequence"
         )
+
         check(
             all(
                 0 <= r[key] < (r["us"] + 1) * 1000
@@ -620,6 +677,7 @@ def audit(req, rows):
             ),
             "Future timestamp",
         )
+
         logged = r["log_ns"]
         decision = r["decision_ns"]
         stamp = r["stamp_ns"]
@@ -632,10 +690,12 @@ def audit(req, rows):
             ),
             "Noncausal nanosecond timestamp",
         )
+
         if durable:
             check(
                 last_log <= stamp <= logged and decision <= stamp, "Persistence order"
             )
+
         if event in (
             "sample",
             "round_ok",
@@ -659,6 +719,7 @@ def audit(req, rows):
                 )
             else:
                 check(last_log <= decision <= logged, "Decision order " + event)
+
         last_log = logged
         t, wal = r["us"], r["wal"]
         check(tokens.setdefault(j, r["tx"]) == r["tx"], "Fence changed")
@@ -674,6 +735,7 @@ def audit(req, rows):
                 and decision < epoch[j] + job["lease"] * 10**6,
                 "Unexpected staging",
             )
+
             certify(job, seen, decision, search=False)
         elif event == "kill_pending":
             check(
@@ -691,6 +753,7 @@ def audit(req, rows):
                 and rounds[j] == job["rounds"],
                 "Pre-write death",
             )
+
             certify(job, seen, decision, search=False)
         elif event in ("kill_before_dispatch", "kill_in_recovery"):
             check(
@@ -706,6 +769,7 @@ def audit(req, rows):
             rounds[j] = 0
             if prev == "recover":
                 recovered[j] = 0
+
             check(
                 len(servers) == 2
                 and phase
@@ -723,6 +787,7 @@ def audit(req, rows):
                 all(not job["mask"] & jobs[k]["mask"] for k in held),
                 "Overlapping owners",
             )
+
             check(
                 all(
                     state[k] != "wait" or not job["mask"] & jobs[k]["mask"]
@@ -730,6 +795,7 @@ def audit(req, rows):
                 ),
                 "Skipped conflicting waiter",
             )
+
             held.add(j)
             peak = max(
                 peak,
@@ -741,10 +807,12 @@ def audit(req, rows):
                     if k != j
                 ),
             )
+
             rounds[j] = 1
             epoch[j] = r["stamp_ns"]
         elif event == "sample":
             i = number(r["peer"], 0, len(peers) - 1)
+
             check(
                 phase == prev
                 and phase in ("prepare", "confirm", "guarded")
@@ -752,6 +820,7 @@ def audit(req, rows):
                 and i not in seen,
                 "Duplicate or out-of-phase sample",
             )
+
             seen[i] = latest[j][i] = r
             check(
                 epoch[j] < stamp <= decision < epoch[j] + job["lease"] * 10**6
@@ -759,6 +828,7 @@ def audit(req, rows):
                 and r["age_us"] == (logged - stamp) // 1000,
                 "Noncausal sample",
             )
+
             check(r["votes"] == sum(1 << k for k in seen), "Vote mask")
             expected = peers[i]["before" if phase == "prepare" else "after"]
             injected = (
@@ -771,6 +841,7 @@ def audit(req, rows):
                     "guarded": ["drift"],
                 }[phase]
             )
+
             check(r["value"] == (0 if injected else expected), "Reading mismatch")
         elif event in (
             "round_ok",
@@ -780,6 +851,7 @@ def audit(req, rows):
             "released_all",
         ):
             check(len(seen) == len(peers) and j in held, "Incomplete quorum")
+
             expected = {
                 "round_ok": ("prepare", "prepare"),
                 "intent_synced": ("prepare", "armed"),
@@ -787,12 +859,14 @@ def audit(req, rows):
                 "monitor_ok": ("guarded", "guarded"),
                 "released_all": ("guarded", "done"),
             }
+
             check((prev, phase) == expected[event], "Invalid transition")
             check(
                 decision == r["checked_ns"]
                 and decision < epoch[j] + job["lease"] * 10**6,
                 "Round deadline",
             )
+
             certify(job, seen, r["checked_ns"], pre=prev == "prepare", search=False)
             epoch[j] = r["stamp_ns"] if event == "effect_confirmed" else r["checked_ns"]
             check(
@@ -804,11 +878,13 @@ def audit(req, rows):
                 ),
                 "Out-of-range vote",
             )
+
             check(
                 sum(seen[i]["value"] * p["weight"] for i, p in enumerate(peers))
                 >= job["capacity"],
                 "Lost support",
             )
+
             if event == "effect_confirmed":
                 guard[j] = r["stamp_ns"]
             if event == "released_all":
@@ -845,6 +921,7 @@ def audit(req, rows):
             )
         elif event == "await_effect":
             check(prev == "sent" and phase == "confirm", "Missing command")
+
             check(
                 0 < r["ack_ns"] - issued[j] < job["budget"] * 10**6
                 and issued[j]
@@ -855,6 +932,7 @@ def audit(req, rows):
                 and not (req["fault"] == "kill" and j == req["target"]),
                 "Late driver reply",
             )
+
             epoch[j] = r["stamp_ns"]
             seen.clear()
             rounds[j] += 1
@@ -864,6 +942,7 @@ def audit(req, rows):
                 and j in held,
                 "Unowned recovery",
             )
+
             allowed = {
                 "prepare": {
                     "replay",
@@ -879,10 +958,12 @@ def audit(req, rows):
                 "confirm": {"bad_effect", "stale", "silence", "margin", "capacity"},
                 "guarded": {"invariant", "stale", "silence", "margin", "capacity"},
             }
+
             check(
                 event == "unknown_outcome" if j in restored else event in allowed[prev],
                 "Invalid recovery reason",
             )
+
             if event in ("margin", "capacity", "stale") and not (
                 event == "stale"
                 and req["fault"] == "stale"
@@ -896,6 +977,7 @@ def audit(req, rows):
                 check(len(readings) == len(peers), "No quorum for projection")
                 capacity = 0
                 failed = None
+
                 for i, p in enumerate(peers):
                     age = decision - readings[i]["stamp_ns"]
                     if age >= job["lease"] * 10**6:
@@ -908,16 +990,19 @@ def audit(req, rows):
                         failed = "margin"
                         break
                     capacity += floor * p["weight"]
+
                 if not failed and capacity < job["capacity"]:
                     failed = "capacity"
                 check(
                     failed == event, "Projection failure not supported by observations"
                 )
+
             if event == "actuator_timeout":
                 check(
                     decision >= issued[j] + job["budget"] * 10**6,
                     "Early action timeout",
                 )
+
             if event == "silence":
                 check(decision >= epoch[j] + job["lease"] * 10**6, "Early silence")
             if event in ("vote_no", "bad_effect", "invariant"):
@@ -931,6 +1016,7 @@ def audit(req, rows):
                     ),
                     "No failed vote",
                 )
+
             if event in ("replay", "wrong_fence"):
                 check(
                     j == req["target"]
@@ -938,6 +1024,7 @@ def audit(req, rows):
                     == ("fence" if event == "wrong_fence" else "replay"),
                     "Unexplained protocol fault",
                 )
+
             recovered[j] = stamp
             reasons[j] = event
         elif phase in ("locked", "safe"):
@@ -951,6 +1038,7 @@ def audit(req, rows):
                 ),
                 "Recovery order",
             )
+
             if event == "recovery_interrupted":
                 check(j in restored, "No interrupted recovery")
             else:
@@ -959,6 +1047,7 @@ def audit(req, rows):
                     == (phase == "safe"),
                     "Feedback deadline",
                 )
+
             if phase == "safe":
                 check(
                     plant[j]["secured"] == job["mask"]
@@ -971,6 +1060,7 @@ def audit(req, rows):
                 "Unexpected denial",
             )
             check((j in restored) == (event == "restart_cancel"), "Denial cause")
+
             if event == "interlocked":
                 check(
                     any(
@@ -980,6 +1070,7 @@ def audit(req, rows):
                     ),
                     "No interlock",
                 )
+
             reasons[j] = event
         else:
             raise ValueError("Unknown event")
@@ -988,12 +1079,14 @@ def audit(req, rows):
             "Round or vote history lost",
         )
         state[j] = phase
+
     check(
         len(set(tokens.values())) == len(jobs) and wal == complete[0]["records"],
         "Incomplete ledger",
     )
     pulse_history(rows)
     check_pulses(complete[0], servers[-1], last_log)
+
     for j in ids:
         check_application(
             jobs[j],
@@ -1001,6 +1094,7 @@ def audit(req, rows):
             events[j],
             req["fault"] if j == req["target"] else "clean",
         )
+
         check(state[j] in ("done", "safe", "locked", "denied"), "Open job")
         check(
             plant[j]["applications"] == int(j in grants)
@@ -1011,6 +1105,7 @@ def audit(req, rows):
             ),
             "Command / plant mismatch",
         )
+
     return {
         "final": state,
         "reasons": reasons,
@@ -1044,6 +1139,7 @@ class Guest:
             capture_output=True,
             timeout=24,
         )
+
         if r.returncode != status:
             raise OSError(
                 f"Guest exit {r.returncode} {r.stderr.decode(errors='replace')[:200]}"
@@ -1055,11 +1151,13 @@ class Guest:
         trial = "run-" + secrets.token_hex(8)
         cmd = f"umask 077; cd {self.folder} && mkdir {trial} && cd {trial} && ../arena"
         rows = []
+
         with subprocess.Popen(
             [*ssh(self.alias), cmd], stdin=subprocess.PIPE, stdout=subprocess.PIPE
         ) as child:
             timeout = Timer(24, child.kill)
             timeout.start()
+
             try:
                 child.stdin.write(wire)
                 child.stdin.close()
@@ -1068,11 +1166,13 @@ class Guest:
                     rows.append(row)
                     if emit:
                         emit(row)
+
                 check(child.wait() == 0, "Trial aborted on guest")
             finally:
                 timeout.cancel()
                 if child.poll() is None:
                     child.kill()
+
         info = {
             "os": self.os,
             "binary": self.sha,
@@ -1080,6 +1180,7 @@ class Guest:
             "request": req,
             "rows": rows,
         }
+
         return dict(**info, sha256=digest(info), report=audit(req, rows))
 
 
@@ -1090,4 +1191,5 @@ def validate(record):
         and record["report"] == audit(info["request"], info["rows"]),
         "Record mismatch",
     )
+
     return record

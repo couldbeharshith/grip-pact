@@ -19,10 +19,12 @@ def contracts():
     _, worst, _ = evaluate(data[surface], rate, 40, 200)
     _, start, end, before, floor, after = worst
     check(after < 220 <= floor, "No counterexample at the challenge threshold")
+
     for error in (0, 10):
         req = deepcopy(request("wafer"))
         job = req["plan"]["jobs"][0]
         job.update(name="Signal challenge", budget=25)
+
         job["peers"][0].update(
             name="Recorded suction",
             unit="signal tenths",
@@ -34,6 +36,7 @@ def contracts():
             loss=rate,
             error=error,
         )
+
         yield {
             "schema": 1,
             "surface": surface,
@@ -54,12 +57,14 @@ def main():
         else:
             saved = json.loads(path.read_bytes())
         run = validate(saved["run"])
+
         check(
             saved["mapping"] == case
             and run["request"] == case["request"]
             and run["binary"] == binary,
             "Mapping or binary changed",
         )
+
         report = run["report"]
         plant = next(r for r in run["rows"] if "plant" in r)
         check(
@@ -69,6 +74,7 @@ def main():
             and bool(report["certificates"]) == (i == 0),
             "Challenge result changed",
         )
+
         if guest:
             path.write_text(json.dumps(saved, indent=1) + "\n", newline="\n")
         print(

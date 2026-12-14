@@ -20,6 +20,7 @@ static bool release(int leak, int lag, bool guard) {
   c.witness_step_ns = guard ? MS : 0;
   c.actuation_ns = 0; // instantaneous release in the grid model
   assert(pact_begin(&p, &c, &r, simulator(&s), 1, 0));
+
   for (int i = 1; i <= 5 && p.phase != RECOVER; ++i) {
     int t = i * 80, age = i == 5 ? lag : 0;
     Frame f = {
@@ -28,6 +29,7 @@ static bool release(int leak, int lag, bool guard) {
     f.destination = vacuum(t - age, leak);
     pact_submit(&p, &f, t * MS);
   }
+
   return p.transferred;
 }
 
@@ -37,6 +39,7 @@ int main(void) {
   printf("{\"first_leak\":161,\"last_leak\":480,\"release_ms\":400,\"rows\":[");
   for (int lag = 0; lag < 80; ++lag) {
     int first[] = {481, 481, 481};
+
     for (int leak = 161; leak <= 480; ++leak) {
       bool go[] = {vacuum(160, leak) >= 260, release(leak, lag, false),
                    release(leak, lag, true)};
@@ -45,6 +48,7 @@ int main(void) {
           first[k] = leak;
         assert(go[k] == (leak >= first[k]));
       }
+
       assert(!go[2] || (go[1] && vacuum(400, leak) >= 260));
     }
     printf("%s[%d,%d,%d]", lag ? "," : "", first[0], first[1], first[2]);

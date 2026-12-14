@@ -30,6 +30,7 @@ class Handler(legacy.Handler):
             or self.headers.get("X-GripPact") != "run"
         ):
             return self.send_error(403)
+
         try:
             size = int(self.headers["Content-Length"])
             if not 0 < size <= (4_000_000 if self.path == "/audit-record" else 32768):
@@ -49,10 +50,12 @@ class Handler(legacy.Handler):
             OverflowError,
         ):
             return self.send_error(422)
+
         if guest is None:
             return self.send_error(503)
         if not legacy.busy.acquire(False):
             return self.send_error(409)
+
         try:
             self.send_response(200)
             self.send_header("Cache-Control", "no-store")

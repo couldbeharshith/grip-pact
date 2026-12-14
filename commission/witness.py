@@ -26,6 +26,7 @@ def materialize(
     )
     _, worst, eligible = evaluate(points[series], rate * 10, ms, threshold * 10)
     check(eligible and worst, "No eligible lower-bound violation")
+
     if crossing:
         timestamps = [t for t, _ in points[series]]
         candidates = []
@@ -37,6 +38,7 @@ def materialize(
             lower = floor_value(v, rate * 10, stop - t)
             if actual < threshold * 10 <= lower:
                 candidates.append((lower - actual, t, stop, v, lower, actual))
+
         check(candidates, "No threshold crossing")
         worst = max(candidates)
     _, start, end, before, floor, after = worst
@@ -47,6 +49,7 @@ def materialize(
     req = deepcopy(request("wafer"))
     job = req["plan"]["jobs"][0]
     job.update(name="Signal challenge", budget=budget)
+
     job["peers"][0].update(
         name="Recorded suction",
         unit=unit + " tenths",
@@ -58,6 +61,7 @@ def materialize(
         loss=rate * 10,
         error=error,
     )
+
     compile_plan(req)
     expected = {
         "target": 0,
@@ -68,6 +72,7 @@ def materialize(
         "final": ["safe"],
         "held": req["plan"]["resources"],
     }
+
     return {
         "schema": 1,
         "csv_sha256": hashlib.sha256(
@@ -100,6 +105,7 @@ def main():
         action="store_true",
         help="Choose the largest miss crossing the threshold",
     )
+
     ap.add_argument("--guest", help="optional SSH alias for a live run")
     args = ap.parse_args()
     case = materialize(
@@ -114,6 +120,7 @@ def main():
         args.expect,
         args.crossing,
     )
+
     args.out.mkdir(parents=True, exist_ok=True)
 
     def save(name, data):
@@ -131,6 +138,7 @@ def main():
     save("plan.json", case["request"]["plan"])
     save("suite.json", {"wafer-clean": case["expect"]})
     print("Witness", case["interval_ns"], "ns, expected", args.expect)
+
     if args.guest:
         check(
             not (args.out / "wafer-clean.json").exists(),
@@ -144,6 +152,7 @@ def main():
         check(not result["errors"], str(result["errors"]))
         cert = run["report"]["certificates"].get("0")
         print("Guest acceptance passed")
+
         print(
             "Signal unit",
             args.unit,
@@ -158,6 +167,7 @@ def main():
             "| grant floor",
             cert["floors"][0] / 10 if cert else "no grant",
         )
+
     print(
         f'python commission/check.py "{args.out / "suite.json"}" --records "{args.out}"'
     )

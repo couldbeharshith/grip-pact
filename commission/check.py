@@ -28,6 +28,7 @@ def describe(record):
     report = record["report"]
     held = 0
     jobs = []
+
     for j, job in enumerate(plan["jobs"]):
         final = report["final"][j]
         if final in ("safe", "locked"):
@@ -35,6 +36,7 @@ def describe(record):
         plant = next(r for r in rows if r.get("plant") == j)
         cert = report["certificates"].get(str(j))
         units = [p["unit"] for p in job["peers"] if p["weight"]]
+
         jobs.append(
             dict(
                 name=job["name"],
@@ -46,6 +48,7 @@ def describe(record):
                 capacity=f"{cert['capacity']} {units[0]}" if cert and units else None,
             )
         )
+
     pulses = pulse_history(rows)
     return dict(
         max_gap_ns=max(b - a for a, b in zip(pulses, pulses[1:])),
@@ -76,6 +79,7 @@ def evaluate(record, expected):
         "Unknown check",
     )
     errors = []
+
     for key, want in expected.items():
         if key in pins:
             if key in ("target", "victim"):
@@ -85,6 +89,7 @@ def evaluate(record, expected):
                     type(want) is str and re.fullmatch("[0-9a-f]{64}", want),
                     "Expected SHA-256",
                 )
+
             if observed[key] != want:
                 errors.append(f"{key} expected {want}, observed {observed[key]}")
         elif key == "max_gap_us":
@@ -104,6 +109,7 @@ def evaluate(record, expected):
                 ),
                 f"Invalid expectation for {key}",
             )
+
             if observed[key] != want:
                 errors.append(f"{key} expected {want}, observed {observed[key]}")
     return dict(**summary, errors=errors)
@@ -118,12 +124,14 @@ def main():
     suite = strict_json(args.suite.read_bytes())
     check(type(suite) is dict and suite, "Empty suite")
     results = {}
+
     for name, expected in suite.items():
         check(Path(name).name == name, "Expected a recording name")
         record = strict_json((args.records / (name + ".json")).read_bytes())
         req = record["request"]
         check(name == f"{req['scene']}-{req['fault']}", "Wrong recording")
         results[name] = evaluate(record, expected)
+
     check(len({r["binary"] for r in results.values()}) == 1, "Mixed binaries")
     if args.json:
         print(json.dumps(results, indent=2))
@@ -138,6 +146,7 @@ def main():
                 result["max_gap_us"],
                 "us",
             )
+
             for job in result["jobs"]:
                 print(
                     " ",
@@ -150,6 +159,7 @@ def main():
                     job["applications"],
                     job["capacity"] or "",
                 )
+
             for error in result["errors"]:
                 print(" ", error)
     return int(any(result["errors"] for result in results.values()))

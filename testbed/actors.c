@@ -18,11 +18,13 @@ static unsigned endpoint(unsigned j, unsigned op, Instant token, Instant end) {
   atomic_store(&a->reply, 0);
   atomic_store(&a->request, op);
   Instant limit = now_ns() + 700 * NS;
+
   while (!atomic_load(&a->reply)) {
     if (now_ns() >= limit)
       return 0;
     sleep_ms(1);
   }
+
   return atomic_load(&a->reply);
 }
 
@@ -34,6 +36,7 @@ int run_endpoint(void) {
   fprintf(history, "sequence,endpoint,job,token,event,at_ns,mask\n");
   unsigned seq = 0;
   Instant feedback_due[MAX_JOBS] = {0};
+
   while (now_ns() - origin < 17000 * NS) {
     for (unsigned j = 0; j < batch.count; j++) {
       Plant *a = &plant[j];
@@ -45,6 +48,7 @@ int run_endpoint(void) {
                 (unsigned long long)(now_ns() - origin));
         return ferror(history) || fclose(history) ? 74 : 0;
       }
+
       unsigned result;
       if (op == SECURE_MASK) {
         if (!feedback_due[j])
@@ -58,6 +62,7 @@ int run_endpoint(void) {
         Instant token = atomic_load(&a->offered);
         Instant end = atomic_load(&a->expires);
         Instant authority = atomic_load(&a->grant_token);
+
         // This timestamp defines the simulated event. The shared counters
         // publish that event and are not measurements of hardware latency.
         Instant at = now_ns();
@@ -72,11 +77,13 @@ int run_endpoint(void) {
           atomic_store(&a->applied, 1);
           result = APPLIED_OK;
         }
+
         if (result != APPLIED_OK) {
           atomic_store(&a->rejected_at, at - origin);
           atomic_store(&a->rejection, result);
         }
       }
+
       Instant recorded = result == APPLIED_OK ? atomic_load(&a->applied_at)
                          : result == SECURE_OK ? atomic_load(&a->secured_at)
                                               : atomic_load(&a->rejected_at);
@@ -89,6 +96,7 @@ int run_endpoint(void) {
       atomic_store(&a->request, 0);
       atomic_store(&a->reply, result);
     }
+
     sleep_ms(1);
   }
   return 73;
@@ -103,6 +111,7 @@ static int rpc(int fd, Packet *p) {
     return errno;
   return devctl(fd, GP_CALL, p, sizeof(*p), NULL);
 }
+
 int run_actor(unsigned j, unsigned peer) {
   Plan *plan = &batch.plan[j];
   bool driver = peer == plan->count;
@@ -112,6 +121,7 @@ int run_actor(unsigned j, unsigned peer) {
   unsigned sent = 0;
   Instant held = 0, old_end = 0;
   bool took = false, recovered = false, triggered = false;
+
   while (now_ns() - origin < 15500 * NS) {
     if (fd < 0)
       fd = open(DEVICE, O_RDWR);
@@ -123,12 +133,14 @@ int run_actor(unsigned j, unsigned peer) {
       sleep_ms(10);
       continue;
     }
+
     if (p.phase >= DONE)
       return 0;
     if (p.phase == WAIT) {
       sleep_ms(12);
       continue;
     }
+
     if (!held)
       held = p.token;
     if (held != p.token)
@@ -141,6 +153,7 @@ int run_actor(unsigned j, unsigned peer) {
           sleep_ms(3);
           continue;
         }
+
         p.op = TAKE;
         if (!rpc(fd, &p) && p.phase == SENT) {
           atomic_store(&plant[j].received, now_ns() - origin);
@@ -148,6 +161,7 @@ int run_actor(unsigned j, unsigned peer) {
           // Even a successful devctl reply may have stalled in the scheduler.
           if (now_ns() >= p.captured)
             continue;
+
           // Test preemption after the reply check, before the plant boundary.
           if (fault == STALL_DRIVER)
             inject_delay(j, plan->budget_ms + 10);
@@ -157,6 +171,7 @@ int run_actor(unsigned j, unsigned peer) {
             continue;
           if (result != APPLIED_OK)
             return 74;
+
           // A simulated device may apply a command but lose its reply.
           if (fault == SLOW_ACK)
             inject_delay(j, plan->budget_ms + 30);
@@ -172,6 +187,7 @@ int run_actor(unsigned j, unsigned peer) {
             return 75;
           triggered = false;
         }
+
         if (endpoint(j, SECURE_MASK, p.token, 0) != SECURE_OK)
           return 74;
         if (fault == SLOW_ACK && old_end &&
@@ -182,6 +198,7 @@ int run_actor(unsigned j, unsigned peer) {
         p.captured = now_ns();
         recovered = rpc(fd, &p) == 0;
       }
+
       sleep_ms(3);
       continue;
     }
@@ -192,6 +209,7 @@ int run_actor(unsigned j, unsigned peer) {
       sleep_ms(6);
       continue;
     }
+
     sleep_ms(20 + peer * 3);
     Rule *r = &plan->peers[peer];
     if (victim && p.phase == CONFIRM && fault == DROP_AFTER)
@@ -213,11 +231,13 @@ int run_actor(unsigned j, unsigned peer) {
         if (fault == WRONG_FENCE)
           p.token--;
       }
+
       if (p.phase == CONFIRM && fault == BAD_EFFECT)
         p.value = 0;
       if (p.phase == GUARDED && fault == POST_FAIL)
         p.value = 0;
     }
+
     Packet copy = p;
     int rc = rpc(fd, &p);
     if (!rc) {
@@ -228,5 +248,6 @@ int run_actor(unsigned j, unsigned peer) {
       }
     }
   }
+
   return 73;
 }

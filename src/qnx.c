@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 enum { TICK = _PULSE_CODE_MINAVAIL, CAPACITY = 64 };
+
 typedef struct {
   Time at;
   Frame input;
@@ -23,15 +24,18 @@ typedef struct {
   int op;
   bool transfer;
 } Entry;
+
 static Entry logbook[CAPACITY];
 static unsigned count, ticks;
 static Time largest_gap, previous_tick;
+
 static Time stamp(void) {
   struct timespec ts;
   if (clock_gettime(CLOCK_MONOTONIC, &ts))
     abort();
   return (Time)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
 }
+
 static void record(const Pact *p, const Plant *s, const Frame *input) {
   if (count >= CAPACITY)
     abort();
@@ -49,6 +53,7 @@ static void record(const Pact *p, const Plant *s, const Frame *input) {
   if (input)
     e->input = *input;
 }
+
 static void emit(const Pact *p, Fault fault) {
   static const char *const states[] = {"prepare", "verify",    "shared",
                                        "confirm", "committed", "recover",
@@ -75,6 +80,7 @@ static void emit(const Pact *p, Fault fault) {
          (unsigned)(c->freshness / MS), (unsigned)(c->watchdog / MS),
          (unsigned)(c->deadline / MS), (unsigned)(c->recovery / MS));
   unsigned prior = 0;
+
   for (unsigned i = 0; i < count; i++) {
     const Entry *e = &logbook[i];
     const Frame *f = &e->input;
@@ -95,8 +101,10 @@ static void emit(const Pact *p, Fault fault) {
              f->destination, f->effect);
     putchar('}');
   }
+
   puts("]}");
 }
+
 // Coordinator owns the sensor schedule. Never ask for a transition beyond
 // the last synchronous grant. The supervisor independently checks every gate.
 static int coordinate(int chid, pid_t parent, Plant *s, uint64_t id) {
@@ -105,6 +113,7 @@ static int coordinate(int chid, pid_t parent, Plant *s, uint64_t id) {
     perror("ConnectAttach");
     return 2;
   }
+
   Sensor sensor = {s, sample};
   Phase phase = PREPARE;
   for (unsigned seq = 1; seq <= s->c->quorum + 3; seq++) {
@@ -138,14 +147,17 @@ static int coordinate(int chid, pid_t parent, Plant *s, uint64_t id) {
       return 2;
     phase = grant;
   }
+
   return 0;
 }
+
 static int supervise(int chid, pid_t child, Pact *p, Plant *s) {
   union {
     struct _pulse pulse;
     Frame frame;
   } msg;
   record(p, s, NULL);
+
   while (!pact_done(p)) {
     struct _msg_info info;
     rcvid_t rc = MsgReceive(chid, &msg, sizeof msg, &info);
@@ -157,6 +169,7 @@ static int supervise(int chid, pid_t child, Pact *p, Plant *s) {
       record(p, s, NULL);
       return 2;
     }
+
     if (rc == 0) {
       if (msg.pulse.code != TICK)
         continue;
@@ -171,6 +184,7 @@ static int supervise(int chid, pid_t child, Pact *p, Plant *s) {
         record(p, s, NULL);
       continue;
     }
+
     if (info.pid != child || info.srcmsglen != sizeof(Frame)) {
       MsgError(rc, EINVAL);
       continue;
@@ -179,19 +193,23 @@ static int supervise(int chid, pid_t child, Pact *p, Plant *s) {
       pact_submit(p, &msg.frame, stamp());
       record(p, s, &msg.frame);
     }
+
     if (MsgReply(rc, 0, &p->phase, sizeof p->phase) < 0 && !pact_done(p) &&
         p->phase != RECOVER) {
       pact_abort(p, IO_ERROR, stamp());
       record(p, s, NULL);
     }
   }
+
   return 0;
 }
+
 int main(int argc, char **argv) {
   int i = 0, j = 0;
   if (argc == 3) {
     while (i < CASES && strcmp(cases[i].name, argv[1]))
       i++;
+
     while (j < FAULTS && strcmp(faults[j], argv[2]))
       j++;
   }
@@ -201,16 +219,19 @@ int main(int argc, char **argv) {
                     "write|stall|lost|decay\n");
     return 2;
   }
+
   int chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY);
   if (chid < 0) {
     perror("ChannelCreate");
     return 2;
   }
+
   int coid = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
   if (coid < 0) {
     perror("timer connection");
     return 2;
   }
+
   struct sigevent event;
   SIGEV_PULSE_INIT(&event, coid, SIGEV_PULSE_PRIO_INHERIT, TICK, 0);
   timer_t timer;
@@ -220,6 +241,7 @@ int main(int argc, char **argv) {
     perror("watchdog");
     return 2;
   }
+
   Resource resource = {0};
   Pact pact;
   Time start = stamp();
@@ -233,6 +255,7 @@ int main(int argc, char **argv) {
     perror("fork");
     return 2;
   }
+
   if (child == 0)
     _exit(coordinate(chid, parent, &plant, start));
   struct sched_param priority = {.sched_priority = 15};
@@ -241,6 +264,7 @@ int main(int argc, char **argv) {
     kill(child, SIGKILL);
     return 2;
   }
+
   previous_tick = start;
   int result = supervise(chid, child, &pact, &plant);
   timer_delete(timer);
@@ -250,6 +274,7 @@ int main(int argc, char **argv) {
   fflush(stdout);
   int status;
   Time until = stamp() + 100 * MS;
+
   for (;;) {
     pid_t got = waitpid(child, &status, WNOHANG);
     if (got == child) {
@@ -260,12 +285,14 @@ int main(int argc, char **argv) {
         result = 2;
       break;
     }
+
     if (got < 0 && errno != EINTR)
       return 2;
     if (stamp() >= until) {
       kill(child, SIGKILL);
       return 2;
     }
+
     if (j == STALL)
       kill(child, SIGKILL);
     nanosleep(&(struct timespec){0, 1000000}, NULL);

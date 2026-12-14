@@ -2,6 +2,7 @@ import { model } from "./models.js";
 import { editor } from "./editor.js";
 import { inspect } from "./proof.js";
 import { dependencyMap } from "./map.js";
+
 const $ = (id) => document.getElementById(id),
   txt = (id, str) => ($(id).textContent = str);
 const scenes = {
@@ -22,6 +23,7 @@ const scenes = {
     "Four robots request two zones each. Watch R4 move while R2 and R3 wait.",
   ],
 };
+
 const faults = {
   clean: "No fault",
   kill: "Kill broker after dispatch",
@@ -38,6 +40,7 @@ const faults = {
   slow: "Delay acknowledgement",
   driver_stall: "Delay driver past expiry",
 };
+
 const why = {
   vote_no: "A participant refused.",
   stale: "An observation expired.",
@@ -54,6 +57,7 @@ const why = {
   restart_cancel: "The restart cancelled this queued request.",
   interlocked: "A required zone remains interlocked.",
 };
+
 const palette = {
   wait: "#d3dde2",
   prepare: "#e9ad36",
@@ -67,6 +71,7 @@ const palette = {
   denied: "#92949e",
   locked: "#b63925",
 };
+
 const plans = await fetch("plans.json").then((r) => r.json());
 const live = await fetch("/capabilities")
   .then((r) => r.json())
@@ -104,6 +109,7 @@ const elements = [
   "shared",
   "toggle",
 ];
+
 function lock(flag) {
   busy = flag;
   for (const key of elements) $(key).disabled = flag;
@@ -120,14 +126,17 @@ function lock(flag) {
         : "Replay recording   →",
   );
 }
+
 function stop() {
   playing = false;
   txt("play", "▶");
 }
+
 function options(id, items, n) {
   $(id).replaceChildren(...items.map((v, i) => new Option(v.name, i)));
   $(id).value = n;
 }
+
 function select(j, v = 0) {
   focus = j;
   options("job", plan.jobs, j);
@@ -142,6 +151,7 @@ function select(j, v = 0) {
     ...job.peers.map((p) => {
       const row = document.createElement("div");
       row.className = "reading";
+
       for (const [tag, text] of [
         ["span", p.name],
         ["code", "≥ " + p.minimum],
@@ -151,6 +161,7 @@ function select(j, v = 0) {
         el.textContent = text;
         row.append(el);
       }
+
       return row;
     }),
   );
@@ -165,6 +176,7 @@ function select(j, v = 0) {
   );
   $("witness").replaceChildren();
 }
+
 function choose(key) {
   scene = key;
   custom = false;
@@ -172,6 +184,7 @@ function choose(key) {
   select(0);
   txt("title", scenes[key][0]);
   txt("intro", scenes[key][1]);
+
   for (const b of document.querySelectorAll("#tabs button"))
     b.classList.toggle("active", b.dataset.scene === scene);
   for (const k of Object.keys(scenes)) $(k).hidden = k !== key;
@@ -186,10 +199,12 @@ function choose(key) {
     $("hint").hidden = false;
   }
 }
+
 let mapMode = false,
   drawMap,
   drawStates,
   forced = false;
+
 function mapLayout() {
   const source = plans[scene];
   forced =
@@ -225,6 +240,7 @@ function mapLayout() {
     );
   }
 }
+
 function render(states) {
   drawStates = states;
   const show = forced || mapMode;
@@ -235,16 +251,19 @@ function render(states) {
   if (show) drawMap(states, focus);
   else frames[scene](states);
 }
+
 $("toggle").onclick = () => {
   mapMode = !mapMode;
   if (drawStates) render(drawStates);
 };
+
 const post = (path, data) =>
   fetch("/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-GripPact": "run" },
     body: JSON.stringify(data),
   });
+
 function download(data, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
@@ -254,6 +273,7 @@ function download(data, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
 function tracks() {
   lanes = req.plan.jobs.map((job, j) => {
     const lane = document.createElement("button");
@@ -281,6 +301,7 @@ function tracks() {
   });
   $("tracks").replaceChildren(...lanes);
 }
+
 function snapshot(j, job) {
   const past = events.filter((r) => r.j === j && r.us <= time);
   const last = past.at(-1),
@@ -288,6 +309,7 @@ function snapshot(j, job) {
     sent = past.find((r) => r.event === "dispatch_once"),
     failure = past.find((r) => r.state === "recover" || r.state === "denied");
   const values = [];
+
   for (const r of past) if (r.event === "sample") values[r.peer] = r.value;
   const progress = sent
     ? Math.min(1, ((failure?.us ?? time) - sent.us) / (job.monitor * 800))
@@ -303,6 +325,7 @@ function snapshot(j, job) {
     last,
   };
 }
+
 function describe(s, job) {
   let cause = why[s.reason] ?? "";
   if (s.reason === "actuator_timeout" && ["safe", "locked"].includes(s.phase)) {
@@ -313,6 +336,7 @@ function describe(s, job) {
         : "Command timed out. The endpoint recorded no action.";
     }
   }
+
   if (s.failed)
     return (
       cause +
@@ -355,6 +379,7 @@ function describe(s, job) {
         }[scene],
   }[s.phase];
 }
+
 function paint() {
   if (!req) return;
   const states = req.plan.jobs.map((job, j) => snapshot(j, job)),
@@ -400,6 +425,7 @@ function paint() {
     el.querySelector("u").style.left = (100 * time) / end + "%";
   });
 }
+
 function witness() {
   inspect(record, focus, (us) => {
     stop();
@@ -437,6 +463,7 @@ function witness() {
   };
   $("witness").append(b);
 }
+
 function finish(data, label, auto) {
   mapLayout();
   record = data;
@@ -504,6 +531,7 @@ function finish(data, label, auto) {
   witness();
   if (auto) play();
 }
+
 async function run(remote = false, auto = true) {
   if (busy) return;
   const input = {
@@ -520,6 +548,7 @@ async function run(remote = false, auto = true) {
     );
     return;
   }
+
   stop();
   lock(true);
   txt("notice", "");
@@ -533,6 +562,7 @@ async function run(remote = false, auto = true) {
       finish(data, "Recorded QNX · checked", auto);
       return;
     }
+
     txt("source", "Connecting…");
     const response = await post("trial", input);
     if (!response.ok)
@@ -553,6 +583,7 @@ async function run(remote = false, auto = true) {
     time = 0;
     lanes = [];
     events = [];
+
     for (const id of ["tracks", "events", "logmeta", "witness", "stats"])
       $(id).replaceChildren();
     for (;;) {
@@ -560,6 +591,7 @@ async function run(remote = false, auto = true) {
       if (done) break;
       const lines = (buffer + value).split("\n");
       buffer = lines.pop();
+
       for (const line of lines) {
         const row = JSON.parse(line);
         if (row.error) throw Error(row.error);
@@ -567,6 +599,7 @@ async function run(remote = false, auto = true) {
           result = row.result;
           continue;
         }
+
         rows.push(row);
         if (row.server) txt("source", "Live · PID " + row.server);
         if (row.event) {
@@ -576,6 +609,7 @@ async function run(remote = false, auto = true) {
           $("seek").max = end;
         }
       }
+
       paint();
     }
     if (!result) throw Error("Incomplete guest trace.");
@@ -589,7 +623,9 @@ async function run(remote = false, auto = true) {
     $("save").disabled = !record;
   }
 }
+
 let pauseUntil = 0;
+
 function play() {
   if (time >= end) time = 0;
   pauseUntil = 0;
@@ -597,6 +633,7 @@ function play() {
   playing = true;
   txt("play", "Ⅱ");
 }
+
 function tick(now) {
   if (playing && now >= pauseUntil) {
     const guide = $("speed").value === "guide";
@@ -628,13 +665,16 @@ function tick(now) {
     paint();
     if (time >= end) stop();
   }
+
   requestAnimationFrame(tick);
 }
+
 $("seek").oninput = () => {
   stop();
   time = +$("seek").value;
   paint();
 };
+
 $("play").onclick = () => (playing ? stop() : play());
 $("step").onclick = () => {
   stop();
@@ -648,12 +688,14 @@ $("step").onclick = () => {
     )?.us ?? end;
   paint();
 };
+
 function reset(key, fault = "clean") {
   choose(key);
   $("fault").value = fault;
   $("speed").value = "guide";
   run(false, fault !== "clean");
 }
+
 $("reset").onclick = () => reset(scene);
 for (const b of document.querySelectorAll("#tabs button"))
   b.onclick = () => reset(b.dataset.scene);
@@ -664,13 +706,16 @@ $("job").onchange = () => {
     witness();
   }
 };
+
 $("run").onclick = () => run(live);
 $("fault").onchange = () => {
   if (!live) run();
   else txt("notice", "Ready to run. The viewer shows the previous trial.");
 };
+
 $("save").onclick = () => download(record, "grippact-" + record.trial);
 $("open").onclick = () => $("file").click();
+
 async function importRun(data, label = "Imported · checked", auto = false) {
   if (!(await post("audit-record", data)).ok) throw Error();
   const input = data.request;
@@ -683,6 +728,7 @@ async function importRun(data, label = "Imported · checked", auto = false) {
   finish(data, label, auto);
   lock(false);
 }
+
 $("file").onchange = async (e) => {
   try {
     await importRun(JSON.parse(await e.target.files[0].text()));
@@ -692,6 +738,7 @@ $("file").onchange = async (e) => {
     e.target.value = "";
   }
 };
+
 async function benchmark() {
   const result = await fetch("scale.json").then((r) => r.json());
   const max = Math.max(...result.shared_ms, ...result.disjoint_ms);
@@ -704,12 +751,14 @@ async function benchmark() {
       ((sorted[4] + sorted[5]) / 2).toFixed(1) +
       " ms median";
     const chart = document.createElement("div");
+
     for (const t of samples) {
       const bar = document.createElement("span");
       bar.title = t + " ms";
       bar.style.height = (t * 100) / max + "%";
       chart.append(bar);
     }
+
     row.append(chart);
     $("timings").append(row);
   }
@@ -719,6 +768,7 @@ async function benchmark() {
       result.median_ratio.toFixed(2) +
       "× as long at the median. These are guest observations with simulated 120 ms watch periods. No timing guarantee is implied.",
   );
+
   for (const [i, id] of ["shared", "parallel"].entries()) {
     $(id).onclick = async () => {
       if (busy) return;
@@ -741,6 +791,7 @@ async function benchmark() {
     };
   }
 }
+
 benchmark().catch(() => ($("scale").hidden = true));
 $("edit").onclick = () =>
   editor(plan, focus, download, (newPlan) => {
@@ -753,6 +804,7 @@ $("edit").onclick = () =>
     events = [];
     lanes = [];
     select(Math.min(focus, plan.jobs.length - 1));
+
     for (const id of ["tracks", "events", "logmeta", "stats", "clock"])
       $(id).replaceChildren();
     mapLayout();
@@ -767,6 +819,7 @@ $("edit").onclick = () =>
         ? "Run the edited rules on the guest to collect evidence."
         : "Start the VMware lab to execute edited contracts.",
     );
+
     for (const key of ["save", "play", "seek", "step"]) $(key).disabled = true;
   });
 requestAnimationFrame(tick);

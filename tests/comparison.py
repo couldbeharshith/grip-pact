@@ -19,6 +19,7 @@ def sample_study():
     delays = (0, 5, 10, 20, 30, 40)
     rescued = dict.fromkeys(delays, 0)
     supported = blocked = unfit = count = 0
+
     for rate, bias, action, onset in product(
         (240, 250, 260), (0, 1000), (5, 20, 40), range(161, 481)
     ):
@@ -41,12 +42,14 @@ def sample_study():
                 if reading(405) - 2000 - 260 * (lag + action) >= 65000:
                     require(good and true_pa(405 + lag + action) >= 65000)
                     rescued[lag] += 1
+
     grid = json.loads(GRID.read_bytes())["grid"]
     require(
         (count, supported, blocked, unfit, rescued[0])
         == (460800, *(sum(row[i] for row in grid) for i in (3, 7, 6, 8)))
     )
     require(list(rescued.values()) == [91726, 88186, 84646, 45964, 41344, 16622])
+
     print(
         "Synthetic schedules / supported / withheld / unsupported grants",
         count,
@@ -54,6 +57,7 @@ def sample_study():
         blocked,
         unfit,
     )
+
     print("Second reading delivery lag (ms) | reclaimed | % of initially withheld")
     for lag, n in rescued.items():
         print(f"{lag:>4} | {n:>6} | {n / blocked:.1%}")
@@ -65,6 +69,7 @@ def static_comparison():
     # while admitting no unsupported cases anywhere in that duration's grid.
     total = admitted = 0
     grid = json.loads(GRID.read_bytes())["grid"]
+
     for action in (5, 20, 40):
         cells = [[[0, 0] for _ in range(82)] for _ in range(80)]
         bounded = 0
@@ -76,6 +81,7 @@ def static_comparison():
             kpa = (pa + 999) // 1000 + bias
             cells[age][kpa][int(good)] += 1
             bounded += good and (kpa - 2) * 1000 - 260 * (age + action) >= 65000
+
         best = (0, 0, 0)
         for minimum in range(65, 82):
             supported = 0
@@ -84,6 +90,7 @@ def static_comparison():
                     break
                 supported += sum(good for _, good in row[minimum:])
                 best = max(best, (supported, minimum, age))
+
         require(bounded == sum(row[3] - row[7] for row in grid if row[2] == action))
         total += best[0]
         admitted += bounded
@@ -91,6 +98,7 @@ def static_comparison():
             f"{action} ms action, best fixed rule {best[1]} kPa / {best[2]} ms "
             f"admits {best[0]}, projection admits {bounded}"
         )
+
     require((total, admitted) == (54914, 66722))
     print(
         f"Fixed {total}, bounded {admitted}, additional {admitted - total} ({admitted / total - 1:.1%})"

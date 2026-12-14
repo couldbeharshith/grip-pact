@@ -15,6 +15,7 @@ const titles = {
   jam: "Recovery jam",
   write: "Uncertain write",
 };
+
 const why = {
   prepare: "Reserve a single resource with a new transaction fence.",
   verify: "Check the receiving side while the source retains authority.",
@@ -37,6 +38,7 @@ const why = {
   jam: "Lost support triggers compensation.",
   write: "The transfer write failed. Its physical outcome is unknown.",
 };
+
 const shapes = {
   wafer:
     '<circle r="43"/><path d="M-36 -20h72m-79 20h86m-79 20h72M-20 -36v72M0 -43v86M20 -36v72" stroke="#305d54" stroke-width="1"/>',
@@ -46,6 +48,7 @@ const shapes = {
   sample:
     '<rect x="-19" y="-37" width="38" height="81" rx="17"/><rect x="-24" y="-45" width="48" height="18" rx="3"/><path d="M-16 4h32v18a16 16 0 0 1-32 0Z" fill="#305d54"/>',
 };
+
 const runs = new Map();
 const guestRuns = new WeakSet(),
   bundled = new WeakSet();
@@ -58,12 +61,14 @@ const key = () => scenario + "-" + fault;
 const profile = () => profiles[scenario];
 const run = () => runs.get(key());
 const ms = (ns) => (ns / 1e6).toFixed(2) + " ms";
+
 function button(title, click) {
   const b = document.createElement("button");
   b.textContent = title;
   b.onclick = click;
   return b;
 }
+
 // Illustrated storyboards carry no measurements or timestamps.
 function guide() {
   const states = ["prepare", "verify", "shared", "shared"];
@@ -71,6 +76,7 @@ function guide() {
     while (states.length < profile().n + 2) states.push("shared");
     if (fault !== "write") states.push("confirm");
   }
+
   if (fault === "clean") states.push("committed");
   else states.push("recover", fault === "jam" ? "locked" : "safe");
   return states.map((state, i) => ({
@@ -93,12 +99,14 @@ function guide() {
             : 1,
   }));
 }
+
 function arm(id, active) {
   $(id).innerHTML =
     '<g stroke="' +
     (active ? "#79e1d3" : "#72879c") +
     '" stroke-width="3" fill="#18334d"><rect x="40" y="102" width="93" height="66" rx="14"/><circle cx="86" cy="135" r="17"/><path d="M133 125h59v20h-59zM192 135v-45h40v13h-25v64h25v13h-40z"/></g>';
 }
+
 // How long could this one receive have stalled, holding all prior timestamps fixed?
 function margin(pos) {
   const e = events[pos],
@@ -122,6 +130,7 @@ function margin(pos) {
   const [gate, remaining] = limits.sort((a, b) => a[1] - b[1])[0];
   return " · First timing gate to close: " + gate + " at +" + ms(remaining);
 }
+
 function show(pos) {
   index = pos;
   const e = events[pos],
@@ -212,11 +221,13 @@ function show(pos) {
     : "";
   $("detail").textContent = note + proof + (run() ? margin(pos) : "");
 }
+
 function stop() {
   clearInterval(timer);
   timer = null;
   $("play").textContent = "▶  Play steps";
 }
+
 function reset() {
   stop();
   const p = profile();
@@ -237,12 +248,14 @@ function reset() {
   $("session").textContent = run()
     ? "Transaction " + run().tx
     : "Select a step to inspect the protocol";
+
   for (const b of $("tabs").children)
     b.setAttribute("aria-pressed", b.dataset.case === scenario);
   $("fault").value = fault;
   events = run()?.events ?? guide();
   show(0);
 }
+
 for (const [id, p] of Object.entries(profiles)) {
   const b = button(p.title, () => {
     scenario = id;
@@ -251,12 +264,14 @@ for (const [id, p] of Object.entries(profiles)) {
   b.dataset.case = id;
   $("tabs").append(b);
 }
+
 for (const [id, title] of Object.entries(titles))
   $("fault").add(new Option(title, id));
 $("fault").onchange = (e) => {
   fault = e.target.value;
   reset();
 };
+
 $("play").onclick = () => {
   if (timer) return stop();
   if (index === events.length - 1) show(0);
@@ -266,6 +281,7 @@ $("play").onclick = () => {
     if (index === events.length - 1) stop();
   }, 850);
 };
+
 $("files").onchange = async (e) => {
   const batch = [];
   try {
@@ -275,6 +291,7 @@ $("files").onchange = async (e) => {
       if (!response.ok) throw Error();
       batch.push(await response.json());
     }
+
     if (!batch.length) return;
     for (const r of batch) runs.set(r.scenario + "-" + r.fault, r);
     ({ scenario, fault } = batch[0]);
@@ -286,6 +303,7 @@ $("files").onchange = async (e) => {
     e.target.value = "";
   }
 };
+
 reset();
 
 $("launch").hidden = !(await (await fetch("/capabilities")).json()).guest;
@@ -319,6 +337,7 @@ $("bundle").onclick = async () => {
   $("bundle").disabled = true;
   try {
     const batch = [];
+
     for (const name of Object.keys(profiles))
       for (const path of Object.keys(titles)) {
         const data = await (
@@ -330,6 +349,7 @@ $("bundle").onclick = async () => {
         if (r.scenario !== name || r.fault !== path) throw Error();
         batch.push(r);
       }
+
     for (const r of batch) {
       bundled.add(r);
       runs.set(r.scenario + "-" + r.fault, r);

@@ -23,11 +23,13 @@ def reconcile(run, raw, clock=None):
             and clock["trial"] == run["trial"],
             "Clock mapping needs a matching trial",
         )
+
         offset, error = clock["offset_ns"], clock["uncertainty_ns"]
         check(
             type(offset) is int and type(error) is int and error >= 0,
             "Invalid clock bounds",
         )
+
     report = describe(run)
     rows = run["rows"]
     plants = {r["plant"]: r for r in rows if "plant" in r}
@@ -37,6 +39,7 @@ def reconcile(run, raw, clock=None):
     check(reader.fieldnames == FIELDS, "Unexpected controller CSV schema")
     records = list(reader)
     check(records and records[-1]["event"] == "end", "Incomplete controller history")
+
     if len(records) == 1:
         # Legacy exports have no trial token in the end row.
         check(
@@ -46,6 +49,7 @@ def reconcile(run, raw, clock=None):
             == (HERE / "history/bridge-jam.csv").read_bytes().replace(b"\r\n", b"\n"),
             "Unbound empty history",
         )
+
     previous = 0
     actual = [{} for _ in jobs]
     for index, r in enumerate(records, 1):
@@ -53,6 +57,7 @@ def reconcile(run, raw, clock=None):
         job = int(r["job"])
         at = int(r["at_ns"]) + offset
         event = r["event"]
+
         check(
             int(r["sequence"]) == index
             and at > 0
@@ -61,6 +66,7 @@ def reconcile(run, raw, clock=None):
             and int(r["endpoint"]) == plants[job]["endpoint"],
             "Controller sequence, clock or identity mismatch",
         )
+
         previous = at
         if event == "end":
             check(
@@ -70,6 +76,7 @@ def reconcile(run, raw, clock=None):
                 and at - error >= max(e["log_ns"] for e in rows if "event" in e),
                 "Controller history ended early",
             )
+
             continue
         check(
             r["token"] == tokens[job] and int(r["mask"]) == jobs[job]["mask"],
@@ -80,6 +87,7 @@ def reconcile(run, raw, clock=None):
             and event not in actual[job],
             "Unexpected or repeated operation",
         )
+
         actual[job][event] = at
     for j, p in plants.items():
         expected = {}
@@ -94,6 +102,7 @@ def reconcile(run, raw, clock=None):
             and all(abs(actual[j][k] - v) <= error for k, v in expected.items()),
             f"Controller and harness disagree for job {j}",
         )
+
         if "applied" in expected and error:
             grant = next(
                 r for r in rows if r.get("event") == "dispatch_once" and r["j"] == j
@@ -109,6 +118,7 @@ def reconcile(run, raw, clock=None):
                     at + error < actual[j]["secured"] - error,
                     "Ambiguous recovery order",
                 )
+
         report["jobs"][j]["controller"] = actual[j]
     return report
 
@@ -120,6 +130,7 @@ def main():
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     check(bool(args.trace) == bool(args.history), "Supply both trace and history")
+
     cases = (
         [(args.trace, args.history)]
         if args.trace
@@ -134,10 +145,12 @@ def main():
             )
         ]
     )
+
     results = {}
     for trace, history in cases:
         report = reconcile(strict_json(trace.read_bytes()), history.read_bytes())
         results[trace.stem] = report
+
         if not args.json:
             print(trace.stem, "| held", ", ".join(report["held"]) or "none")
             for job in report["jobs"]:
@@ -149,6 +162,7 @@ def main():
                     "| endpoint",
                     ", ".join(job["controller"]) or "no recorded operation",
                 )
+
             if report["held"]:
                 print("  Keep interlocked. No automatic retry or rearm.")
     if args.json:

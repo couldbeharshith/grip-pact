@@ -20,6 +20,7 @@ def summarize(runs):
     groups = {fault: [] for fault in set(ORDER)}
     binary = json.loads((UI / "records/exploration.json").read_bytes())["binary"]
     check(len({run["trial"] for run in runs}) == len(ORDER), "Missing or reused trials")
+
     for fault, run in zip(ORDER, runs, strict=True):
         validate(run)
         check(
@@ -39,6 +40,7 @@ def summarize(runs):
             and run["report"]["final"][:3] == ["safe", "denied", "done"],
             "Unexpected interlock scope",
         )
+
         groups[fault].append(
             {
                 "gap_ms": max(b - a for a, b in zip(times, times[1:])) / 1e6,
@@ -53,6 +55,7 @@ def summarize(runs):
                 ),
             }
         )
+
     result = {"binary": binary}
     for fault in sorted(groups):
         samples = groups[fault]
@@ -66,6 +69,7 @@ def summarize(runs):
                 if k != "south_done"
             },
         }
+
     return result
 
 
@@ -80,6 +84,7 @@ def main():
     else:
         data = RAW.read_bytes()
         runs = json.loads(gzip.decompress(data))
+
     result = summarize(runs)
     result["sha256"] = hashlib.sha256(data).hexdigest()
     if len(sys.argv) > 1:
@@ -87,6 +92,7 @@ def main():
         SUMMARY.write_text(json.dumps(result, indent=2) + "\n", newline="\n")
     else:
         check(result == json.loads(SUMMARY.read_bytes()), "Isolation results changed")
+
     print(json.dumps(result, indent=2))
 
 

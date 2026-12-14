@@ -26,30 +26,36 @@ def custom(path):
         <= required | {"witness", "series", "budget", "binary", "clock", "surfaces"},
         "Unexpected contract fields",
     )
+
     for key in required - {"csv"}:
         check(
             type(spec[key]) is int and spec[key] >= int(key != "rate"), "Invalid " + key
         )
+
     check(
         spec["rate"] <= 1000
         and spec["threshold"] <= 10000
         and isinstance(spec["csv"], str),
         "Invalid envelope",
     )
+
     source = path.parent / spec["csv"]
     groups = read(source)
     if "surfaces" in spec:
         labels = spec["surfaces"]
+
         check(
             type(labels) is list
             and len(labels) == len(groups)
             and set(labels) == set(groups),
             "Unexpected or missing series",
         )
+
     if "clock" in spec:
         check(type(spec["clock"]) is dict, "Expected clock mapping")
     detail = {}
     totals = [0] * 5
+
     for label, points in groups.items():
         if points[-1][0] - points[0][0] < spec["horizon_ms"] * 1000000:
             counts, eligible = [0] * 5, 0
@@ -57,16 +63,19 @@ def custom(path):
             counts, _, eligible = score(
                 points, spec["rate"] * 10, spec["horizon_ms"], spec["threshold"] * 10
             )
+
         detail[label] = dict(
             eligible=eligible, grants=counts[1], misses=counts[2], withheld=counts[4]
         )
         totals = [a + b for a, b in zip(totals, counts)]
+
     sparse = [
         name for name, row in detail.items() if row["grants"] < spec["min_grants"]
     ]
     verdict = (
         "REJECT" if totals[2] else "INSUFFICIENT" if sparse else "NO OBSERVED VIOLATION"
     )
+
     result = dict(
         disposition=verdict,
         regression="UNTESTED",
@@ -82,6 +91,7 @@ def custom(path):
         below_minimum=sparse,
         action="No equipment approval. Review coverage and validate on independent data.",
     )
+
     if "witness" in spec:
         check(type(spec["budget"]) is int and spec["budget"] > 0, "Invalid budget")
         mapping = materialize(
@@ -96,6 +106,7 @@ def custom(path):
             "bad_effect",
             True,
         )
+
         return review(path.parent / spec["witness"], mapping, result)
     check(spec.keys() <= required | {"surfaces"}, "Witness options require a witness")
     return result
@@ -110,6 +121,7 @@ def review(case, mapping=None, result=None):
     )
     req = mapping["request"]
     run = load("wafer-clean.json")
+
     check(
         load("mapping.json") == mapping
         and load("plan.json") == req["plan"]
@@ -117,6 +129,7 @@ def review(case, mapping=None, result=None):
         and run["request"] == req,
         "Case differs from measured crossing",
     )
+
     check(
         run["binary"]
         == (
@@ -126,12 +139,14 @@ def review(case, mapping=None, result=None):
         ),
         "Arena binary changed",
     )
+
     check(not evaluate(run, mapping["expect"])["errors"], "Unexpected response")
     history = (case / "endpoint.csv").read_bytes()
     report = reconcile(run, history, result["frozen"].get("clock") if result else None)
     if result is None:
         plan, record, counts = compare(log=lambda *args: None)
         check(counts[2] > 0 and counts[3] > 0, "Missing counterexample")
+
         result = dict(
             frozen=plan,
             hashes=record["pins"],
@@ -149,6 +164,7 @@ def review(case, mapping=None, result=None):
                 )
             ),
         )
+
     cert = run["report"]["certificates"]["0"]
     peer = req["plan"]["jobs"][0]["peers"][0]
     result.update(
@@ -182,6 +198,7 @@ def main():
     )
     parser.add_argument("--contract", type=Path)
     args = parser.parse_args()
+
     try:
         result = custom(args.contract) if args.contract else review(HERE / "witness-c")
     except (
@@ -206,11 +223,13 @@ def main():
             )
         else:
             print("UNRESOLVED — keep interlocked.", exc, file=sys.stderr)
+
         return 2
     if args.json:
         print(json.dumps(result, indent=2))
     else:
         c = result["counts"]
+
         print(
             result["disposition"],
             "rate",
@@ -218,15 +237,18 @@ def main():
             "units/s | REGRESSION",
             result["regression"],
         )
+
         print(
             f"{c['grants']} grants in {c['windows']} windows | {c['bound_misses']} bound misses | {c['threshold_misses']} threshold crossings | {c['withheld']} withheld above threshold"
         )
         if result.get("below_minimum"):
             print("Insufficient grants on", ", ".join(result["below_minimum"]))
+
     if not args.json and "recorded" in result:
         raw = result["recorded"]
         guest = result["simulated"]
         start, end = raw["interval_ns"]
+
         print(
             raw["series"],
             raw["before"],
@@ -239,6 +261,7 @@ def main():
             "| threshold",
             result["frozen"]["threshold"],
         )
+
         print(
             "Simulated QNX horizon",
             guest["horizon_ns"] / 1e6,
@@ -247,6 +270,7 @@ def main():
             "|",
             guest["jobs"][0]["reason"],
         )
+
         print(
             "Endpoint reconciled",
             ", ".join(
@@ -257,6 +281,7 @@ def main():
             "| held",
             ", ".join(guest["held"]),
         )
+
     if not args.json:
         print(result["action"])
     if result["disposition"] == "INSUFFICIENT":

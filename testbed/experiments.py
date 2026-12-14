@@ -13,11 +13,13 @@ def experiment(guest, folder):
         answer["binary"] = guest.sha
     else:
         answer = json.loads(path.read_bytes())
+
     check(
         (answer["sets"], answer["nodes"], answer["edges"], answer["leaves"])
         == (2401, 137863, 135462, 97059),
         "Reservation regression",
     )
+
     grid = []
     for rate, bias, action in product((240, 250, 260), (0, 1), (5, 20, 40)):
         good = unsupported = withheld = conservative = reclaimed = 0
@@ -27,6 +29,7 @@ def experiment(guest, folder):
             retry = (
                 fresh + 999
             ) // 1000 * 1000 + bias * 1000 - 2000 - 260 * action >= 65000
+
             for lag in range(80):
                 good += support
                 reading = 80000 - rate * max(0, 400 - lag - leak)
@@ -42,6 +45,7 @@ def experiment(guest, folder):
                         rate * max(0, 405 + action - leak) <= 15000, "Unsupported retry"
                     )
                     reclaimed += 1
+
         grid.append(
             [
                 rate,
@@ -55,6 +59,7 @@ def experiment(guest, folder):
                 reclaimed,
             ]
         )
+
     check(grid == answer["grid"], "Pressure oracle disagrees with guest")
     if guest:
         path.write_text(json.dumps(answer, indent=1) + "\n", newline="\n")
@@ -72,6 +77,7 @@ def restart_prefixes(guest):
     base = f"cd {guest.folder}/{trial} && "
     data = guest.remote(base + "cat ledger")
     check(len(data) == 6 * 32, "Journal format")
+
     for i, phase in enumerate(["denied", "safe", "safe", "safe", "safe", "done"], 1):
         guest.remote(
             base + f"mkdir prefix{i} && cat > prefix{i}/ledger", data[: i * 32]
@@ -80,6 +86,7 @@ def restart_prefixes(guest):
             base + f"cd prefix{i} && ../../arena --recover", compile_plan(req)
         )
         rows = [json.loads(line) for line in raw.splitlines()]
+
         check(
             [r["state"] for r in rows if "event" in r][-1] == phase
             and all(
@@ -88,6 +95,7 @@ def restart_prefixes(guest):
             ),
             "Repeat after restart",
         )
+
     for name, bad in (
         ("torn", data[:-1]),
         ("corrupt", data[:8] + bytes([data[8] ^ 1]) + data[9:]),
@@ -97,6 +105,7 @@ def restart_prefixes(guest):
             base + f"cd {name} && ../../arena --recover", compile_plan(req), 75
         )
         check(b"dispatch_once" not in refusal, "Damaged ledger dispatched")
+
     print(
         "All six durable prefixes recovered without dispatch. Torn and corrupt journals refused."
     )

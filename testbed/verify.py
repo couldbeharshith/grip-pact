@@ -42,6 +42,7 @@ REASONS = dict(
         ],
     )
 )
+
 RECORDS = UI / "records"
 
 
@@ -69,6 +70,7 @@ def test_matrix(guest, folder):
                 result == {"clean": "done", "jam": "locked"}.get(fault, "safe"),
                 "Unexpected outcome",
             )
+
             check(
                 report["reasons"][0]
                 in (
@@ -78,12 +80,14 @@ def test_matrix(guest, folder):
                 ),
                 "Unexpected fault",
             )
+
             rows = record["rows"]
             pid = next(
                 r["actor"]
                 for r in rows
                 if r.get("j") == 0 and r.get("peer") == 0 and "actor" in r
             )
+
             for r in rows:
                 if "exit" in r:
                     check(
@@ -95,6 +99,7 @@ def test_matrix(guest, folder):
                         ),
                         f"Unexpected actor exit {r}",
                     )
+
             if fault in ("sync_stall", "driver_stall", "slow"):
                 plant = next(r for r in rows if r.get("plant") == 0)
                 check(
@@ -102,6 +107,7 @@ def test_matrix(guest, folder):
                     and ("0" in report["certificates"]) == (fault != "sync_stall"),
                     "Persistence, scheduling and reply stalls must be distinguishable",
                 )
+
             if scene == "swarm":
                 check(report["peak"] >= 2, "No disjoint overlap")
                 if fault == "clean":
@@ -119,6 +125,7 @@ def test_matrix(guest, folder):
                         report["final"][1:] == ["denied", "done", "done"],
                         "Interlock scope",
                     )
+
             if fault == "clean":
                 for event in (
                     "sample",
@@ -132,6 +139,7 @@ def test_matrix(guest, folder):
                         next(i for i, r in enumerate(rows) if r.get("event") == event)
                     )
                     require_rejection(lambda req=req, bad=bad: audit(req, bad))
+
                 bad = deepcopy(rows)
                 next(r for r in bad if "plant" in r)["applications"] = 2
                 require_rejection(lambda req=req, bad=bad: audit(req, bad))
@@ -143,6 +151,7 @@ def test_matrix(guest, folder):
                     bad = deepcopy(rows)
                     next(r for r in bad if r.get("event") == name)[field] = 0
                     require_rejection(lambda req=req, bad=bad: audit(req, bad))
+
                 if guest:
                     witness = report["certificates"]["0"]["witnesses"][0]
                     mutated = deepcopy(req)
@@ -156,6 +165,7 @@ def test_matrix(guest, folder):
                         and failure["reasons"][0] in ("bad_effect", "capacity"),
                         "Witness missed",
                     )
+
             if guest:
                 path.write_text(
                     json.dumps(record, separators=(",", ":"), ensure_ascii=False)
@@ -184,12 +194,14 @@ def boundaries(guest, folder):
             run["request"] == req and run["report"]["final"] == final,
             "Boundary outcome",
         )
+
         if scene == "swarm" and fault.startswith("kill_"):
             check(
                 "0" not in run["report"]["certificates"]
                 and len([r for r in run["rows"] if "server" in r]) == 2,
                 "Pending grant escaped",
             )
+
             if fault == "kill_pending":
                 check(
                     any(
@@ -198,18 +210,21 @@ def boundaries(guest, folder):
                     ),
                     "Missing disjoint sync",
                 )
+
         if scene == "bridge":
             check(
                 not run["report"]["certificates"]
                 and len([r for r in run["rows"] if "server" in r]) == 2,
                 "Crash boundary",
             )
+
         if guest:
             path.write_text(
                 json.dumps(run, ensure_ascii=False, separators=(",", ":")) + "\n",
                 encoding="utf-8",
                 newline="\n",
             )
+
         print(path.stem, final)
 
 
@@ -236,6 +251,7 @@ def edge_cases(guest):
     check(
         result["reasons"] == ["margin"] and not result["certificates"], "Decay ignored"
     )
+
     for scene in PLANS:
         req = request(
             scene,
@@ -243,6 +259,7 @@ def edge_cases(guest):
             len(PLANS[scene]["jobs"]) - 1,
             len(PLANS[scene]["jobs"][-1]["peers"]) - 1,
         )
+
         check(
             guest.run(req)["report"]["reasons"][-1] == "invariant", "Target selection"
         )
@@ -261,6 +278,7 @@ def manifest():
         UI / "plans.json",
         *RECORDS.glob("*.json"),
     ]
+
     return "".join(
         hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         + "  "
@@ -282,10 +300,12 @@ if __name__ == "__main__":
         / "captures"
         / datetime.now(UTC).strftime("arena-%Y%m%dT%H%M%SZ")
     )
+
     test_matrix(guest, folder)
     boundaries(guest, folder)
     experiment(guest, folder)
     path = UI / "sources.sha256"
+
     if guest:
         edge_cases(guest)
         restart_prefixes(guest)
@@ -294,6 +314,7 @@ if __name__ == "__main__":
         print(folder)
     else:
         check(path.read_text() == manifest(), "Source or trace changed")
+
     print(
         f"{len(PLANS) * len(FAULTS)} matrix trials and 8 boundary trials verified, {len(PLANS) * 9} altered event streams rejected."
     )

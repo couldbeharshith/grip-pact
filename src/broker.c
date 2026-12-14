@@ -54,6 +54,7 @@ static int controller(pid_t parent, int chid, uint64_t id) {
   Actuator a = {&coid, send_command, unknown, NULL};
   if (!pact_begin(&p, sensor.c, &r, a, id, 0))
     return 2;
+
   for (unsigned i = 1; i <= 5; ++i) {
     Frame f = {
         .seq = i, .expected = p.phase, .tx = id, .captured = i * 80 * MS};
@@ -61,6 +62,7 @@ static int controller(pid_t parent, int chid, uint64_t id) {
       return 2;
     pact_submit(&p, &f, f.captured);
   }
+
   if (p.phase != CONFIRM)
     return 2;
   // No confirmation or cleanup can run.
@@ -76,6 +78,7 @@ int main(void) {
     puts("INTERLOCK W17 prior claim exists, no command issued");
     return 3;
   }
+
   struct timespec now;
   if (clock_gettime(CLOCK_MONOTONIC, &now))
     return 2;
@@ -95,6 +98,7 @@ int main(void) {
     close(fd);
     _exit(controller(parent, chid, id));
   }
+
   Plant plant = {.c = &cases[0], .fence = id};
   Actuator actuator = simulator(&plant);
   const char *intent[] = {"reserve\n", "engage\n", "transfer intent\n"};
@@ -120,6 +124,7 @@ int main(void) {
       rejected++;
       continue;
     }
+
     if (!persist(fd, intent[next]) ||
         !actuator.apply(&plant, id, msg.r.command))
       return 2;
@@ -127,6 +132,7 @@ int main(void) {
     if (MsgReply(rc, 0, NULL, 0) < 0)
       return 2;
   }
+
   int status;
   for (unsigned i = 0; i < 500; ++i) {
     if (waitpid(child, &status, WNOHANG) == child) {
@@ -137,6 +143,7 @@ int main(void) {
                    "supervisor killed, outcome unknown\ncompensate intent\n") ||
           !actuator.apply(&plant, id, COMPENSATE))
         return 2;
+
       for (unsigned k = 0; k < 3; k++)
         if (actuator.safe_feedback(&plant, id)) {
           if (!persist(fd, "clamp confirmed, manual inspection required\n"))
@@ -145,6 +152,7 @@ int main(void) {
                "transfer, clamp confirmed");
           return 0;
         }
+
       return 2;
     }
     nanosleep(&(struct timespec){0, 1000000}, NULL);

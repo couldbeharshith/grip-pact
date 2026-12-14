@@ -1,5 +1,6 @@
 #include "scenarios.h"
 #define LIMITS(n) n, 320 * MS, 240 * MS, 1800 * MS, 300 * MS
+
 // Each row binds four independent measurement channels, in the order documented
 // in docs/SDK.md.
 const Contract cases[CASES] = {{"wafer",
@@ -53,6 +54,7 @@ const Contract cases[CASES] = {{"wafer",
 const char *const faults[FAULTS] = {
     "clean", "stale", "replay", "foreign", "slip", "hazard", "crash",
     "post",  "jam",   "write",  "stall",   "lost", "decay"};
+
 // Per-plant line assignments for the simulated emergency actuator bank.
 enum {
   CLAMP = 1,
@@ -63,6 +65,7 @@ enum {
   LID = 32,
   ISOLATE = 64
 };
+
 static const unsigned safe_lines[CASES] = {CLAMP, STAND_L | STAND_R,
                                            BRAKE_A | BRAKE_B, LID | ISOLATE};
 
@@ -77,10 +80,12 @@ static bool apply(void *ctx, uint64_t id, Command op) {
     if (!s->requested)
       return false;
   }
+
   s->commands++;
   s->latest = op;
   return !(op == TRANSFER && s->fault == WRITE_FAIL);
 }
+
 static bool feedback(void *ctx, uint64_t id) {
   Plant *s = ctx;
   if (id != s->fence || s->latest != COMPENSATE || !s->requested)
@@ -91,6 +96,7 @@ static bool feedback(void *ctx, uint64_t id) {
     s->observed |= pending & (0u - pending);
   return s->observed == s->requested;
 }
+
 Actuator simulator(Plant *s) { return (Actuator){s, apply, feedback, 0}; }
 static int middle(Range r) { return (r.low + r.high) / 2; }
 bool sample(void *ctx, Frame *f) {
@@ -109,12 +115,14 @@ bool sample(void *ctx, Frame *f) {
       f->destination = c->witness.low + (c->witness_step_ns ? 1 : -1);
       f->captured -= 20 * MS;
       break;
+
     case OLD:
       f->captured = 0;
       break;
     case REPLAY:
       f->seq--;
       break;
+
     case CROSS:
       f->tx--;
       break;
@@ -122,12 +130,14 @@ bool sample(void *ctx, Frame *f) {
     case JAM:
       f->destination = c->witness.low - 1;
       break;
+
     case HAZARD:
       f->environment = c->invariant.high + 1;
       break;
     case STALL:
     case CRASH:
       return false;
+
     default:
       break;
     }

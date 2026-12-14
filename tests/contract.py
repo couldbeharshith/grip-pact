@@ -24,12 +24,14 @@ class ContractTests(unittest.TestCase):
         for path in sorted((UI / "records").glob("*-*.json")):
             run = validate(json.loads(path.read_bytes()))
             rows = run["rows"]
+
             for i in range(len(rows)):
                 with (
                     self.subTest(trial=path.stem, index=i),
                     self.assertRaises(ValueError),
                 ):
                     audit(run["request"], rows[:i] + rows[i + 1 :])
+
                 count += 1
         print(count, "single-row deletions rejected without using a digest")
 
@@ -56,6 +58,7 @@ class ContractTests(unittest.TestCase):
                 rows.remove(row)
                 with self.assertRaises(ValueError):
                     audit(run["request"], rows)
+
         rows = run["rows"]
         i = rows.index(event(rows, "kill_before_proof"))
         rows[i], rows[i + 1] = rows[i + 1], rows[i]
@@ -70,6 +73,7 @@ class ContractTests(unittest.TestCase):
         ):
             run = load(fault)
             req = run["request"]
+
             for offset in (-1, 0, 1):
                 rows = deepcopy(run["rows"])
                 deadline = (
@@ -77,6 +81,7 @@ class ContractTests(unittest.TestCase):
                     + req["plan"]["jobs"][0][field] * 10**6
                 )
                 event(rows, stop)["decision_ns"] = deadline + offset
+
                 with self.subTest(fault=fault, offset=offset):
                     if offset < 0:
                         with self.assertRaises(ValueError):
@@ -96,6 +101,7 @@ class ContractTests(unittest.TestCase):
         # Shift the suffix as a unit to keep later confirmations causal.
         original = ack["ack_ns"]
         delta = deadline - 1 - original
+
         for r in rows[rows.index(ack) :]:
             if "event" not in r:
                 continue
@@ -103,6 +109,7 @@ class ContractTests(unittest.TestCase):
                 if r[key] >= original:
                     r[key] += delta
             r["us"] = r["log_ns"] // 1000
+
         # Keep callback history aligned with the new end of the trace.
         summary = next(r for r in rows if "complete" in r)
         pulses = summary["pulse_ns"]
@@ -142,6 +149,7 @@ class ContractTests(unittest.TestCase):
             injection=0, stall_begin_ns=0, stall_end_ns=0, rejection=0, rejected_ns=0
         )
         events = {r["event"]: r for r in rows if "event" in r}
+
         for offset in (-1, 0, 1):
             plant["applied_ns"] = deadline + offset
             if offset < 0:
@@ -160,6 +168,7 @@ class ContractTests(unittest.TestCase):
             run = load(fault)
             rows = run["rows"]
             plant = next(r for r in rows if "plant" in r)
+
             if mutation == "application":
                 plant["applied_ns"] = event(rows, "compensated")["log_ns"] - 1
             elif mutation == "label":
@@ -168,6 +177,7 @@ class ContractTests(unittest.TestCase):
                 plant["injection"] = 0
             else:
                 next(r for r in rows if "complete" in r)["max_gap_us"] = 1
+
             run["sha256"] = digest(
                 {k: run[k] for k in ("os", "binary", "trial", "request", "rows")}
             )
@@ -204,6 +214,7 @@ class ContractTests(unittest.TestCase):
                 "signal",
                 reason,
             )
+
             self.assertEqual(case, json.loads((folder / "mapping.json").read_bytes()))
             self.assertEqual(
                 case["request"]["plan"], json.loads((folder / "plan.json").read_bytes())
@@ -238,6 +249,7 @@ class ContractTests(unittest.TestCase):
             pulse_ns=times,
             max_gap_us=max(b - a for a, b in zip(times, times[1:])) // 1000,
         )
+
         run["sha256"] = digest(
             {k: run[k] for k in ("os", "binary", "trial", "request", "rows")}
         )
@@ -335,6 +347,7 @@ class ContractTests(unittest.TestCase):
             shutil.copytree(
                 Path(__file__).resolve().parents[1] / "commission/witness-c", case
             )
+
             for name in (
                 "mapping.json",
                 "plan.json",

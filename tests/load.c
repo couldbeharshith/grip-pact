@@ -32,6 +32,7 @@ int main(void) {
       _exit(0);
     }
   }
+
   nanosleep(&(struct timespec){0, 20000000}, NULL);
   pid_t sim = fork();
   if (sim < 0)
@@ -40,11 +41,13 @@ int main(void) {
     execl("./grippact", "grippact", "wafer", "stall", (char *)NULL);
     _exit(2);
   }
+
   for (int i = 0; i < 3; i++) {
     int status;
     if (waitpid(i == 2 ? sim : workers[i], &status, 0) < 0 ||
         !WIFEXITED(status) || WEXITSTATUS(status))
       return 2;
   }
+
   return 0;
 }

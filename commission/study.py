@@ -38,6 +38,7 @@ def fit(points):
             lo = mid
         else:
             hi = mid
+
     check(not evaluate(points, hi * 10, 40, 200)[0][2], "No fit")
     return hi
 
@@ -68,6 +69,7 @@ def main():
     fitted = {name: fit(points) for name, points in data.items()}
     wire = [str(len(data))]
     expected = []
+
     for i, (name, points) in enumerate(data.items()):
         rate = max(value for key, value in fitted.items() if key != name)
         wire.append(f"{len(points)} {rate}")
@@ -76,17 +78,20 @@ def main():
             counts, _, _ = evaluate(points, loss * 10, 40, 200)
             expected.append([i, loss, *counts])
         print(name, "held-out rate", rate, "counts", counts)
+
     payload = ("\n".join(wire) + "\n").encode()
     path = HERE / "measured.json"
     sources = {
         file: sha((ROOT / file).read_bytes().replace(b"\r\n", b"\n")) for file in SOURCE
     }
+
     if len(sys.argv) == 2:
         record = dict(
             **repeat(sys.argv[1], payload), input_sha256=sha(payload), sources=sources
         )
     else:
         record = json.loads(path.read_bytes())
+
     check(
         sources == record["sources"] and sha(payload) == record["input_sha256"],
         "Study inputs changed",
@@ -96,6 +101,7 @@ def main():
         == expected,
         "QNX comparison failed",
     )
+
     if len(sys.argv) == 2:
         path.write_text(json.dumps(record, indent=2) + "\n", newline="\n")
     for i, label in enumerate(

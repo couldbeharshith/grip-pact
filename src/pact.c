@@ -3,6 +3,7 @@
 static bool inside(Range r, int value) {
   return value >= r.low && value <= r.high;
 }
+
 static bool valid(Range r) { return r.low <= r.high; }
 
 // A current reading may still expire while a physical command is in flight.
@@ -40,12 +41,15 @@ bool pact_begin(Pact *p, const Contract *c, Resource *r, Actuator a,
               .now = now};
   return true;
 }
+
 bool pact_done(const Pact *p) {
   return p->phase == COMMITTED || p->phase == SAFE || p->phase == LOCKED;
 }
+
 static bool issue(Pact *p, Command cmd) {
   return p->actuator.apply(p->actuator.ctx, p->tx, cmd);
 }
+
 void pact_abort(Pact *p, Reason reason, Time now) {
   if (pact_done(p) || p->phase == RECOVER)
     return;
@@ -58,6 +62,7 @@ void pact_abort(Pact *p, Reason reason, Time now) {
     p->reason = IO_ERROR;
   }
 }
+
 void pact_tick(Pact *p, Time now) {
   if (pact_done(p))
     return;
@@ -69,6 +74,7 @@ void pact_tick(Pact *p, Time now) {
     } else {
       pact_abort(p, PROTOCOL, p->now);
     }
+
     return;
   }
   p->now = now;
@@ -84,6 +90,7 @@ void pact_tick(Pact *p, Time now) {
         p->reason = PROTOCOL;
         return;
       }
+
       p->now = end;
       if (end - p->recover_at >= c->recovery) {
         p->phase = LOCKED;
@@ -93,6 +100,7 @@ void pact_tick(Pact *p, Time now) {
         p->reason = COMPENSATED;
       }
     }
+
     return;
   }
   if (now - p->start >= c->deadline)
@@ -102,6 +110,7 @@ void pact_tick(Pact *p, Time now) {
   else if (p->seq && now - p->captured >= c->freshness)
     pact_abort(p, STALE, now);
 }
+
 void pact_submit(Pact *p, const Frame *f, Time now) {
   pact_tick(p, now);
   if (pact_done(p) || p->phase == RECOVER)
@@ -130,6 +139,7 @@ void pact_submit(Pact *p, const Frame *f, Time now) {
     pact_abort(p, error, now);
     return;
   }
+
   p->last = now;
   p->captured = f->captured;
   p->seq = f->seq;
@@ -140,12 +150,14 @@ void pact_submit(Pact *p, const Frame *f, Time now) {
       goto failed;
     p->phase = VERIFY;
     break;
+
   case VERIFY:
     if (!issue(p, ENGAGE))
       goto failed;
     p->resource->owner = BOTH;
     p->phase = SHARED;
     break;
+
   case SHARED:
     if (++p->votes >= c->quorum) {
       // A failed write can still have moved the mechanism.
@@ -158,6 +170,7 @@ void pact_submit(Pact *p, const Frame *f, Time now) {
         pact_abort(p, PROTOCOL, now);
         return;
       }
+
       if (c->actuation_ns && p->transfer_at - now >= c->actuation_ns) {
         pact_abort(p, ACTION_OVERRUN, p->transfer_at);
         return;
@@ -165,12 +178,14 @@ void pact_submit(Pact *p, const Frame *f, Time now) {
       p->phase = CONFIRM;
       pact_tick(p, p->transfer_at);
     }
+
     break;
   case CONFIRM:
     p->phase = COMMITTED;
     p->resource->owner = DESTINATION;
     p->resource->busy = false;
     break;
+
   default:
     pact_abort(p, PROTOCOL, now);
   }

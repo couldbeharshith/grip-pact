@@ -18,6 +18,7 @@ const dir = "console/film/";
     const save = async (name) => p.screenshot({ path: dir + name + ".png" });
     await p.goto("http://127.0.0.1:3000/traces.html");
     await p.waitForSelector("#launch");
+
     for (const id of ["stall", "lost"]) {
       await p.selectOption("#fault", id);
       if (id === "stall") await save("before");
@@ -36,11 +37,13 @@ const dir = "console/film/";
         () => document.querySelector("#mode").textContent === "Guest result",
       );
       await p.click("#play");
+
       for (let i = 0; i < r.events.length; i++) {
         await p.locator("#steps button").nth(i).click();
         await save(id + i);
       }
     }
+
     const host = execFileSync(
       "ssh",
       [

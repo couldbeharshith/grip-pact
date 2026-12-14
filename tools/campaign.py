@@ -25,6 +25,7 @@ def main():
         / "captures"
         / datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     )
+
     dest.mkdir(parents=True)
     system = remote("uname -a")
     (dest / "target.txt").write_bytes(system)
@@ -36,12 +37,14 @@ def main():
     (dest / "revision.txt").write_bytes(
         subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT)
     )
+
     sources = [ROOT / "Makefile"] + sorted(
         p
         for d in ["src", "include", "tests", "tools"]
         for p in (ROOT / d).glob("*")
         if p.suffix in {".c", ".h", ".py"}
     )
+
     (dest / "sources.sha256").write_text(
         "".join(
             hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
@@ -51,11 +54,13 @@ def main():
             for p in sources
         )
     )
+
     folder = "gp-" + dest.name
     remote(f"umask 077; mkdir {folder}")
     for exe in ("grippact", "pact-test", "sweep", "broker", "load"):
         data = (ROOT / "build" / exe).read_bytes()
         path = folder + "/" + exe
+
         subprocess.run(
             [
                 *ssh(sys.argv[1]),
@@ -65,6 +70,7 @@ def main():
             check=True,
             timeout=30,
         )
+
         if remote("cat " + path) != data:
             sys.exit("Deployment mismatch")
     (dest / "native.txt").write_bytes(remote(f"./{folder}/pact-test"))
@@ -88,6 +94,7 @@ def main():
             if (case, fault) != (run["scenario"], run["fault"]):
                 sys.exit("Wrong scenario")
             print(path.name, run["events"][-1]["state"], flush=True)
+
     from timing import summarize
 
     for name, command in [("baseline", "./grippact wafer stall"), ("loaded", "./load")]:
@@ -96,6 +103,7 @@ def main():
         )
         (dest / (name + ".jsonl")).write_bytes(batch)
         print(name, summarize(batch), flush=True)
+
     files = sorted(dest.iterdir()) + [
         ROOT / "build" / f for f in ("grippact", "pact-test", "sweep", "broker", "load")
     ]
@@ -105,6 +113,7 @@ def main():
             for p in files
         )
     )
+
     print(dest)
 
 

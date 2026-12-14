@@ -12,6 +12,7 @@ class Decisions(unittest.TestCase):
     def test_profiles(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "cell.json"
+
             path.write_text(
                 json.dumps(
                     dict(
@@ -23,6 +24,7 @@ class Decisions(unittest.TestCase):
                     )
                 )
             )
+
             for start, end, outcome in [
                 (25, 25, "NO OBSERVED VIOLATION"),
                 (10, 10, "INSUFFICIENT"),
@@ -40,6 +42,7 @@ class Decisions(unittest.TestCase):
         raw = (root / "endpoint.csv").read_bytes()
         clock = dict(trial=run["trial"], offset_ns=0, uncertainty_ns=100)
         reconcile(run, raw, clock)
+
         for invalid in [
             dict(clock, trial="other"),
             dict(clock, uncertainty_ns=1000000),
@@ -47,6 +50,7 @@ class Decisions(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 reconcile(run, raw, invalid)
+
         with self.assertRaises(ValueError):
             reconcile(run, raw.split(b"secured")[0], clock)
 
@@ -59,6 +63,7 @@ class Decisions(unittest.TestCase):
                 witness=str(HERE / "witness-c"),
                 binary="0" * 64,
             )
+
             path.write_text(json.dumps(spec))
             with self.assertRaisesRegex(ValueError, "Arena binary"):
                 custom(path)

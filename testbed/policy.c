@@ -16,6 +16,7 @@ void reserve(const Batch *b, Phase *state) {
     if (phase > WAIT && phase < DONE)
       occupied |= b->plan[j].mask;
   }
+
   for (unsigned j = 0; j < b->count; j++)
     if (state[j] == WAIT) {
       unsigned mask = b->plan[j].mask;

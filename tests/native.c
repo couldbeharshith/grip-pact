@@ -9,6 +9,7 @@ static void exercise(int index, Fault fault) {
   Pact p, other;
   assert(pact_begin(&p, c, &r, simulator(&s), 41, 0));
   assert(!pact_begin(&other, c, &r, simulator(&s), 42, 0));
+
   for (unsigned n = 1;
        n <= c->quorum + 3 && !pact_done(&p) && p.phase != RECOVER; n++) {
     Frame f = {
@@ -17,6 +18,7 @@ static void exercise(int index, Fault fault) {
       pact_tick(&p, p.last + c->watchdog);
       break;
     }
+
     pact_submit(&p, &f, n * 80 * MS);
   }
   const Reason expected[] = {
@@ -31,11 +33,13 @@ static void exercise(int index, Fault fault) {
   } else {
     assert(p.phase == RECOVER && r.busy && r.owner == INTERLOCK &&
            s.latest == COMPENSATE);
+
     for (int k = 1; k <= 30; k++)
       pact_tick(&p, p.recover_at + k * 10 * MS);
     assert(p.phase == (fault == JAM ? LOCKED : SAFE));
     assert(r.busy);
   }
+
   unsigned total = s.commands;
   pact_submit(&p, NULL, 3000 * MS);
   assert(total == s.commands);
@@ -43,6 +47,7 @@ static void exercise(int index, Fault fault) {
   r.busy = false;
   assert(!pact_begin(&other, c, &r, simulator(&s), 41, 3000 * MS));
 }
+
 // Mutate one dimension at each edge, including the final confirmation.
 // A bad confirmation must never trigger a second transfer.
 static void mutate(const Contract *c, unsigned edge, int dim) {
@@ -50,6 +55,7 @@ static void mutate(const Contract *c, unsigned edge, int dim) {
   Plant s = {.c = c, .fence = 7};
   Pact p;
   assert(pact_begin(&p, c, &r, simulator(&s), 7, 0));
+
   for (unsigned i = 1; i <= edge; i++) {
     Time t = i * 60 * MS;
     Frame f = {.seq = i, .tx = 7, .expected = p.phase, .captured = t};
@@ -59,18 +65,21 @@ static void mutate(const Contract *c, unsigned edge, int dim) {
       case 0:
         f.tx++;
         break;
+
       case 1:
         f.seq++;
         break;
       case 2:
         f.seq--;
         break;
+
       case 3:
         f.expected = COMMITTED;
         break;
       case 4:
         f.captured++;
         break;
+
       case 5:
         f.environment = c->invariant.low - 1;
         break;
@@ -80,6 +89,7 @@ static void mutate(const Contract *c, unsigned edge, int dim) {
         else
           f.source = c->pre.high + 1;
         break;
+
       case 7:
         t = p.last + c->watchdog;
         break;
@@ -89,6 +99,7 @@ static void mutate(const Contract *c, unsigned edge, int dim) {
         else
           f.tx = 0;
         break;
+
       case 9:
         if (i > 1)
           f.destination = c->witness.high + 1;
@@ -96,6 +107,7 @@ static void mutate(const Contract *c, unsigned edge, int dim) {
           f.source = c->pre.low - 1;
         break;
       }
+
     pact_submit(&p, &f, t);
   }
   assert(p.phase == RECOVER && r.owner == INTERLOCK);
@@ -103,6 +115,7 @@ static void mutate(const Contract *c, unsigned edge, int dim) {
   pact_tick(&p, p.recover_at + c->recovery);
   assert(p.phase == LOCKED && p.reason == ESCALATED);
 }
+
 static void boundaries(void) {
   Contract c = cases[0];
   Resource r = {0};
@@ -122,7 +135,9 @@ static void boundaries(void) {
   pact_tick(&p, c.deadline);
   assert(p.reason == TIMEOUT);
 }
+
 static Time returned;
+
 static Time completed(void) { return returned; }
 static void causal_confirmation(void) {
   Contract c = cases[0];
@@ -136,6 +151,7 @@ static void causal_confirmation(void) {
     a.clock_now = completed;
     Pact p;
     assert(pact_begin(&p, &c, &r, a, 1, 0));
+
     for (unsigned i = 1; i <= 6; i++) {
       Time t = i * 80 * MS;
       Frame f = {.seq = i,
@@ -151,12 +167,14 @@ static void causal_confirmation(void) {
       if (n >= 23 && i == 5)
         break;
     }
+
     assert(p.transferred);
     if (n >= 23) {
       assert(p.phase == RECOVER && p.reason == ACTION_OVERRUN &&
              p.recover_at == returned && r.owner == INTERLOCK);
       continue;
     }
+
     assert(ms > 410 ? p.phase == COMMITTED
                     : (p.phase == RECOVER && p.reason == STALE &&
                        r.owner == INTERLOCK));
@@ -167,6 +185,7 @@ static bool confirmed(void *ctx, uint64_t tx) {
   (void)ctx;
   return tx == 1;
 }
+
 static void recovery_boundaries(void) {
   const Contract *c = &cases[0];
   for (int delta = -2; delta <= 1; delta++) {
@@ -206,17 +225,20 @@ int main(void) {
     assert(delay == 2 * MS ? p.phase == SHARED
                            : (p.phase == RECOVER && p.reason == WITNESS));
   }
+
   unsigned mutations = 0;
   boundaries();
   for (int i = 0; i < CASES; i++) {
     for (int j = 0; j < FAULTS; j++)
       exercise(i, (Fault)j);
+
     for (unsigned n = 1; n <= cases[i].quorum + 3; n++)
       for (int d = 0; d < 10; d++) {
         mutate(&cases[i], n, d);
         mutations++;
       }
   }
+
   printf("PASS %d scenarios x %d paths, %u mutations and timing boundaries, 22 "
          "causal confirmations, 4 action and 4 recovery boundaries\n",
          CASES, FAULTS, mutations);

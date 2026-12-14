@@ -21,6 +21,7 @@ REASONS = {
     "decay": "witness",
     "write": "io",
 }
+
 MS = 1_000_000
 
 
@@ -34,6 +35,7 @@ def verify(run):
     profile = PROFILES[run["scenario"]]
     fault = run["fault"]
     require(fault in REASONS and isinstance(run["tx"], str), "unknown path")
+
     if "pulse_count" in run:
         require(
             run["fifo_priority"] == 15
@@ -41,6 +43,7 @@ def verify(run):
             and run["max_gap_ns"] > 0,
             "watchdog telemetry",
         )
+
     q = profile["n"]
     require(run["quorum"] == q and int(run["tx"]) > 0, "contract identity")
     require(
@@ -48,17 +51,20 @@ def verify(run):
         == [320, 240, 1800, 300],
         "timing profile",
     )
+
     events = run["events"]
     stop = {"lost": q + 3, "clean": q + 3, "post": q + 3, "write": q + 2}.get(fault, 4)
     require(isinstance(events, list), "expected event list")
     require(len(events) == stop + 1 + (fault != "clean"), "incomplete trace")
     previous = 0
     captured = -1
+
     for i, e in enumerate(events):
         require(isinstance(e, dict), "expected event object")
         t = e["ns"]
         require(type(t) is int and t >= previous, "clock regression")
         state, owner, reason, action = "prepare", "source", "start", ""
+
         if i == 0:
             require(t == 0 and "input" not in e, "initial event")
         elif i > stop:
@@ -74,6 +80,7 @@ def verify(run):
         else:
             require(t < 1800 * MS, "deadline")
             reason = "accept"
+
             if fault in ("crash", "lost", "stall") and i == stop:
                 require(
                     t - previous >= 240 * MS and "input" not in e, "missing watchdog"
@@ -90,6 +97,7 @@ def verify(run):
                     == (0 if i == 1 else 1 if i == 2 else 2 if i <= q + 2 else 3),
                     "phase",
                 )
+
                 age = f["age_ns"]
                 require(
                     type(age) is int
@@ -97,6 +105,7 @@ def verify(run):
                     and isinstance(f["tx"], str),
                     "input types",
                 )
+
                 values = f["values"]
                 require(
                     isinstance(values, list)
@@ -104,11 +113,13 @@ def verify(run):
                     and all(type(v) is int for v in values),
                     "channels",
                 )
+
                 a, b, c, d = [
                     lo <= v <= hi for v, (lo, hi) in zip(values, profile["ranges"])
                 ]
                 if run["scenario"] == "wafer" and i >= 2:
                     c = c and (values[2] - 65) * 4 * MS >= age + 2 * MS
+
                 if f["tx"] != run["tx"]:
                     reason = "identity"
                 elif f["seq"] != i:
@@ -130,11 +141,13 @@ def verify(run):
                     reason = "postcondition"
                 elif i == q + 2 and fault == "write":
                     reason = "io"
+
                 captured = t - age
             require(
                 reason == (REASONS[fault] if i == stop else "accept"),
                 f"unexpected input at {i}",
             )
+
             if reason != "accept":
                 state, owner, action = "recover", "interlock", "compensate"
             elif i == 1:
@@ -145,6 +158,7 @@ def verify(run):
                 state, owner, action = "confirm", "pending", "transfer"
             else:
                 state, owner = "committed", "destination"
+
         accepted = min(i, stop - (fault not in ("clean", "write")))
         votes = min(q, max(0, accepted - 2))
         require(
@@ -153,12 +167,14 @@ def verify(run):
             and e["attempted"] is (votes == q),
             f"decision mismatch at event {i}",
         )
+
         mask = {"wafer": 1, "lift": 6, "aisle": 24, "sample": 96}[run["scenario"]]
         require(
             e["requested"] == (mask if owner == "interlock" else 0)
             and e["observed"] == (mask if state == "safe" else 0),
             "feedback lines",
         )
+
         previous = t
     return run
 

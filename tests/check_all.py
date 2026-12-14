@@ -43,6 +43,7 @@ def main():
             capture_output=True,
             encoding="utf-8",
         )
+
         valid = result.returncode == expected and "Traceback" not in result.stderr
         if "decision.py" in command:
             valid &= "REJECT" in result.stdout and "REGRESSION PASS" in result.stdout
@@ -52,6 +53,7 @@ def main():
                 for line in result.stdout.splitlines()
                 if line.startswith("FAIL ")
             ] == ["bridge-slow", "bridge-kill", "swarm-sync_stall"]
+
         if "--threshold 50000" in command:
             valid &= "Insufficient coverage" in result.stdout
         elif "--require-bound" in command:

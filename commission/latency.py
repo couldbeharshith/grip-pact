@@ -31,6 +31,7 @@ def intervals(record):
             times["feedback"].append(
                 events["compensated"]["decision_ns"] - recovery["stamp_ns"]
             )
+
     return times
 
 

@@ -21,12 +21,14 @@ def subset(archive, suffix):
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(["surface", "elapsed_ns", "suction"])
     extract.SUFFIX = suffix
+
     with zipfile.ZipFile(archive) as z:
         names = sorted(
             n
             for n in z.namelist()
             if n.startswith("fera_piab/dynamic_test/") and n.endswith(suffix)
         )
+
         check(len(names) == 10, "Expected ten medium trials")
         for name in names:
             extract.extract(name, z.read(name), writer)
@@ -57,12 +59,14 @@ def compare(archive=None, guest=None, log=print):
         == (42, 42, 20, 0, 40),
         "Frozen contract changed",
     )
+
     wire = [str(len(test))]
     expected = []
     stats = {r: [] for r in [*plan["comparators"], rate]}
     for i, (name, points) in enumerate(test.items()):
         wire.append(f"{len(points)} {rate}")
         wire.extend(f"{t} {v}" for t, v in points)
+
         # The existing QNX binary always includes 10 as an extra comparison.
         for loss in (0, 10, 100, rate, 35):
             counts, _, eligible = evaluate(points, loss * 10, 40, 200)
@@ -72,27 +76,32 @@ def compare(archive=None, guest=None, log=print):
                 stats[loss].append(counts)
             if loss == rate:
                 log(name, "eligible", eligible, "counts", counts)
+
     payload = ("\n".join(wire) + "\n").encode()
     pins = {
         "plan": sha(PLAN.read_bytes().replace(b"\r\n", b"\n")),
         "csv": sha(raw),
         "wire": sha(payload),
     }
+
     if guest:
         record = dict(**repeat(guest, payload), pins=pins)
     else:
         record = json.loads(RESULT.read_bytes())
+
     check(
         record["pins"] == pins
         and record["binary"]
         == json.loads((HERE / "measured.json").read_bytes())["binary"],
         "Different binary or holdout input",
     )
+
     check(
         [list(map(int, line.split())) for line in record["stdout"].splitlines()]
         == expected,
         "Held-out C and Python counts disagree",
     )
+
     if guest:
         RESULT.write_text(json.dumps(record, indent=2) + "\n", newline="\n")
     for loss, results in stats.items():

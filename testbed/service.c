@@ -25,6 +25,7 @@ static int journal;
 static unsigned serial, pulses, event_index;
 static bool restarted;
 static Instant last_tick, max_gap;
+
 // The harness stops each service after 16 s (3200 nominal periods).
 static Instant callbacks[4096];
 static const char *names[] = {"wait",    "prepare", "armed",   "sent",
@@ -35,6 +36,7 @@ typedef struct {
   uint64_t token;
   uint32_t serial, job, state, mask, plan_hash, checksum;
 } Record;
+
 static uint32_t hash_bytes(const void *data, size_t n) {
   const unsigned char *s = data;
   uint32_t h = 2166136261u;
@@ -42,6 +44,7 @@ static uint32_t hash_bytes(const void *data, size_t n) {
     h = (h ^ *s++) * 16777619u;
   return h;
 }
+
 // Only the broker appends. The immutable ARMED record is already in serial
 // order before its worker can synchronize it. An earlier concurrent fsync
 // never substitutes for this job's own completion notification.
@@ -51,6 +54,7 @@ typedef struct {
   pthread_t thread;
   bool pending;
 } Stage;
+
 static Stage stages[MAX_JOBS];
 
 static void crash(void) {
@@ -96,6 +100,7 @@ static void persist(unsigned j, Phase phase) {
   } else if (fsync(journal))
     _exit(74);
 }
+
 static void log_event(unsigned j, const char *why, int peer, unsigned value,
                       Instant sample) {
   Slot *s = &slots[j];
@@ -114,6 +119,7 @@ static void log_event(unsigned j, const char *why, int peer, unsigned value,
          s->applied ? s->applied - origin : (uint64_t)0,
          s->decision ? s->decision - origin : (uint64_t)0, t - origin);
 }
+
 static void change(unsigned j, Phase phase, const char *why) {
   Slot *s = &slots[j];
   // SENT is recorded via the preceding durable ARMED intent. A crash between
@@ -128,6 +134,7 @@ static void change(unsigned j, Phase phase, const char *why) {
     s->round++;
     s->epoch = s->since;
   }
+
   if (phase == SENT) {
     atomic_store(&plant[j].grant_end, s->since + batch.plan[j].budget_ms * NS);
     atomic_store(&plant[j].grant_token, s->token);
@@ -142,10 +149,12 @@ static void change(unsigned j, Phase phase, const char *why) {
     crash();
   }
 }
+
 static void compensate(unsigned j, const char *reason) {
   if (slots[j].state < RECOVER)
     change(j, RECOVER, reason);
 }
+
 static void restore(void) {
   Record r;
   ssize_t n;
@@ -162,6 +171,7 @@ static void restore(void) {
     slots[r.job].token = r.token;
     serial++;
   }
+
   if (n < 0 || !serial)
     _exit(75);
   for (unsigned j = 0; j < batch.count; j++) {
@@ -183,15 +193,18 @@ static void schedule(void) {
   for (unsigned j = 0; j < batch.count; j++)
     state[j] = slots[j].state;
   reserve(&batch, state);
+
   for (unsigned j = 0; j < batch.count; j++)
     if (state[j] != slots[j].state)
       change(j, state[j], state[j] == DENIED ? "interlocked" : "reserved_all");
 }
+
 static const char *gate(unsigned j, Instant t, bool pre) {
   Slot *s = &slots[j];
   Plan *p = &batch.plan[j];
   s->decision = t;
   unsigned capacity = 0;
+
   for (unsigned i = 0; i < p->count; i++) {
     Rule *r = &p->peers[i];
     if (!s->captured[i] || t < s->captured[i] ||
@@ -205,11 +218,13 @@ static const char *gate(unsigned j, Instant t, bool pre) {
       return "margin";
     capacity += lower * r->weight;
   }
+
   if (capacity < p->capacity)
     return "capacity";
   s->checked = t;
   return NULL;
 }
+
 static void tick(void) {
   for (unsigned j = 0; j < batch.count; j++) {
     Instant t = now_ns();
@@ -223,6 +238,7 @@ static void tick(void) {
       log_event(j, "kill_pending", -1, 0, 0);
       crash();
     }
+
     if (w->pending && atomic_load(&w->ready)) {
       if (pthread_join(w->thread, NULL))
         _exit(74);
@@ -238,11 +254,13 @@ static void tick(void) {
           else
             change(j, ARMED, "intent_synced");
         }
+
         w->pending = false;
         continue;
       }
       w->pending = false;
     }
+
     if (s->state == WAIT || s->state >= DONE)
       continue;
     if (s->state == RECOVER) {
@@ -250,6 +268,7 @@ static void tick(void) {
         change(j, LOCKED, "feedback_timeout");
       continue;
     }
+
     if (s->state == SENT && t - s->since >= p->budget_ms * NS)
       compensate(j, "actuator_timeout");
     else if (s->state == ARMED) {
@@ -264,6 +283,7 @@ static void tick(void) {
         compensate(j, reason);
     }
   }
+
   schedule();
 }
 
@@ -277,16 +297,19 @@ static void report(unsigned j, unsigned peer, Packet *m) {
     compensate(j, "silence");
     return;
   }
+
   if (m->round != s->round || m->phase != s->state ||
       (s->seen & (1u << peer))) {
     compensate(j, "replay");
     return;
   }
+
   if (m->captured <= s->epoch || m->captured > t ||
       t - m->captured >= p->lease_ms * NS) {
     compensate(j, "stale");
     return;
   }
+
   s->seen |= 1u << peer;
   s->captured[peer] = m->captured;
   s->value[peer] = m->value;
@@ -299,6 +322,7 @@ static void report(unsigned j, unsigned peer, Packet *m) {
                                         : "invariant");
     return;
   }
+
   if (s->seen != (1u << p->count) - 1)
     return;
   t = now_ns();
@@ -307,17 +331,20 @@ static void report(unsigned j, unsigned peer, Packet *m) {
     compensate(j, "silence");
     return;
   }
+
   const char *reason = gate(j, t, pre);
   if (reason) {
     compensate(j, reason);
     return;
   }
+
   if (pre && s->round >= p->rounds) {
     Stage *w = &stages[j];
     if (batch.fault == KILL_BEFORE_WRITE && batch.target == j && !restarted) {
       log_event(j, "kill_before_write", -1, 0, 0);
       crash();
     }
+
     if (batch.fault == WORKER_STALL || batch.fault == WORKER_CLEAN ||
         batch.fault >= KILL_PENDING) {
       w->pending = true;
@@ -346,6 +373,7 @@ static int transact(pid_t pid, Packet *m) {
   Plan *p = &batch.plan[j];
   Slot *s = &slots[j];
   unsigned peer = 0;
+
   while (peer <= p->count && actors[j][peer] != pid)
     peer++;
   if (peer > p->count)
@@ -360,6 +388,7 @@ static int transact(pid_t pid, Packet *m) {
       compensate(j, "wrong_fence");
       return EINVAL;
     }
+
     if (!driver && m->op == REPORT &&
         (s->state == PREPARE || s->state == CONFIRM || s->state == GUARDED)) {
       report(j, peer, m);
@@ -382,6 +411,7 @@ static int transact(pid_t pid, Packet *m) {
           log_event(j, "kill_before_proof", peer, 0, 0);
           crash();
         }
+
         s->applied = t;
         change(j, CONFIRM, "await_effect");
       }
@@ -397,6 +427,7 @@ static int transact(pid_t pid, Packet *m) {
     } else
       return EBUSY;
   }
+
   *m =
       (Packet){.job = j,
                .phase = s->state,
@@ -405,6 +436,7 @@ static int transact(pid_t pid, Packet *m) {
                .captured = s->state == SENT ? s->since + p->budget_ms * NS : 0};
   return 0;
 }
+
 static int control(resmgr_context_t *ctp, io_devctl_t *msg, iofunc_ocb_t *ocb) {
   int rc = iofunc_devctl_default(ctp, msg, ocb);
   if (rc != _RESMGR_DEFAULT)
@@ -424,6 +456,7 @@ static int control(resmgr_context_t *ctp, io_devctl_t *msg, iofunc_ocb_t *ocb) {
   memcpy(_DEVCTL_DATA(msg->o), &q, sizeof q);
   return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + sizeof q);
 }
+
 static int pulse(message_context_t *ctx, int code, unsigned flags, void *arg) {
   (void)ctx;
   (void)code;
@@ -439,6 +472,7 @@ static int pulse(message_context_t *ctx, int code, unsigned flags, void *arg) {
   tick();
   return 0;
 }
+
 int run_service(bool restart) {
   restarted = restart;
   dispatch_t *d = dispatch_create();
@@ -456,6 +490,7 @@ int run_service(bool restart) {
     perror("attach " DEVICE);
     return 70;
   }
+
   int code = pulse_attach(d, MSG_FLAG_ALLOC_PULSE, 0, pulse, NULL);
   int coid = message_connect(d, MSG_FLAG_SIDE_CHANNEL);
   dispatch_context_t *ctx = dispatch_context_alloc(d);
@@ -470,6 +505,7 @@ int run_service(bool restart) {
     perror("ledger");
     return 74;
   }
+
   printf("{\"server\":%d,\"restart\":%s,\"device\":\"" DEVICE
          "\",\"us\":%" PRIu64 "}\n",
          getpid(), restart ? "true" : "false",
@@ -480,6 +516,7 @@ int run_service(bool restart) {
     for (unsigned j = 0; j < batch.count; j++) {
       slots[j].token = origin + j + 1;
       change(j, WAIT, "queued");
+
       for (unsigned i = 0; i <= batch.plan[j].count; i++)
         printf("{\"actor\":%d,\"j\":%u,\"peer\":%u}\n", actors[j][i], j, i);
     }
@@ -496,6 +533,7 @@ int run_service(bool restart) {
     return 70;
   printf("{\"timer\":%d,\"armed_ns\":%" PRIu64 "}\n", getpid(), callbacks[0]);
   Instant drain = 0;
+
   for (;;) {
     unsigned active = 0;
     for (unsigned j = 0; j < batch.count; j++)
@@ -506,17 +544,20 @@ int run_service(bool restart) {
       if (now_ns() >= drain)
         break;
     }
+
     if (!dispatch_block(ctx)) {
       if (errno == EINTR)
         continue;
       return 70;
     }
+
     dispatch_handler(ctx);
   }
   timer_delete(timer);
   printf("{\"complete\":true,\"ticks\":%u,\"max_gap_us\":%" PRIu64
          ",\"records\":%u,\"pulse_ns\":[",
          pulses, (uint64_t)(max_gap / 1000), serial);
+
   for (unsigned i = 0; i <= pulses; i++)
     printf("%s%" PRIu64, i ? "," : "", callbacks[i]);
   puts("]}");

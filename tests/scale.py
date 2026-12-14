@@ -31,6 +31,7 @@ def measure(records):
     samples = {True: [], False: []}
     gaps = []
     check(len(records) == 20, "Pair count")
+
     for i, record in enumerate(records):
         serial = i % 4 in (0, 3)
         validate(record)
@@ -46,11 +47,13 @@ def measure(records):
         gaps.append(
             next(r["max_gap_us"] for r in record["rows"] if "complete" in r) / 1000
         )
+
     check(
         len({r["binary"] for r in records}) == 1
         and len({r["trial"] for r in records}) == 20,
         "Trial identity",
     )
+
     medians = [statistics.median(x) for x in samples.values()]
     return {
         "shared_ms": samples[True],
@@ -67,12 +70,14 @@ def run():
     if len(sys.argv) > 1:
         guest = Guest(sys.argv[1])
         records = []
+
         for i in range(20):
             record = guest.run(workload(i % 4 in (0, 3)))
             records.append(record)
             print(
                 i + 1, record["report"]["final"], record["report"]["peak"], flush=True
             )
+
         result = measure(records)
         data = gzip.compress(
             json.dumps(records, separators=(",", ":")).encode(), mtime=0
@@ -85,11 +90,13 @@ def run():
         result = measure(json.loads(gzip.decompress(data)))
         result["sha256"] = hashlib.sha256(data).hexdigest()
         check(result == json.loads(summary.read_bytes()), "Timing summary mismatch")
+
     check(
         result["binary"]
         == json.loads((UI / "records" / "exploration.json").read_bytes())["binary"],
         "Benchmark executable changed",
     )
+
     print(result)
     print([statistics.median(result[k]) for k in ("shared_ms", "disjoint_ms")])
 

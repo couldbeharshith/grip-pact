@@ -15,16 +15,19 @@ int main(void) {
     unsigned n, fitted;
     if (scanf("%u%u", &n, &fitted) != 2 || n > MAX_POINTS || fitted > 1000)
       return 64;
+
     for (unsigned i = 0; i < n; i++)
       if (scanf("%" SCNu64 "%d", &t[i], &v[i]) != 2 ||
           (i && t[i] <= t[i-1]) || v[i] < -100000 || v[i] > 100000)
         return 64;
     unsigned rates[] = {0, 10, 100, fitted};
+
     for (unsigned r = 0; r < 4; r++) {
       unsigned windows = 0, grants = 0, misses = 0, crossings = 0, withheld = 0;
       for (unsigned i = 0, k = 0; i < n; i++) {
         if (k < i)
           k = i;
+
         while (k < n && t[k] - t[i] < 40 * NS)
           k++;
         if (k == n)
@@ -42,6 +45,7 @@ int main(void) {
         } else
           withheld += v[k] >= LIMIT;
       }
+
       printf("%u %u %u %u %u %u %u\n", c, rates[r], windows, grants,
              misses, crossings, withheld);
     }

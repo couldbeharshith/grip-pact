@@ -103,6 +103,7 @@ const { chromium } = require("playwright-core"),
       await run("clean", "Recovered");
       assert.match(await page.textContent("#story"), /Combined/);
     }
+
     for (const mode of ["wafer", "swarm"]) {
       await page.click('[data-scene="' + mode + '"]');
       await ready();
@@ -130,6 +131,7 @@ const { chromium } = require("playwright-core"),
         assert.equal(await page.textContent("#phase"), "Recovered");
       }
     }
+
     await page.click('[data-scene="eclipse"]');
     await ready();
     await page.click("#decisions button:text('Reserve')");
@@ -143,6 +145,7 @@ const { chromium } = require("playwright-core"),
         "done",
       ]);
     }
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('[data-scene="bridge"]');
     await ready();

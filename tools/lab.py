@@ -25,6 +25,7 @@ def experiment(request):
             [*ssh(alias), f"./{folder}/grippact {case} {fault}"],
             timeout=15,
         )
+
     trace = verify(json.loads(data))
     require((trace["scenario"], trace["fault"]) == (case, fault), "wrong path")
     return trace
@@ -44,10 +45,12 @@ class Handler(SimpleHTTPRequestHandler):
         ):
             self.send_error(403)
             return
+
         try:
             size = int(self.headers["Content-Length"])
             require(0 < size <= 65536, "size")
             payload = json.loads(self.rfile.read(size))
+
             if self.path == "/verify":
                 self.respond(verify(payload))
             elif (
@@ -59,12 +62,14 @@ class Handler(SimpleHTTPRequestHandler):
                     self.respond(experiment(payload))
                 else:
                     alias, folder = guest
+
                     with busy:
                         grid = json.loads(
                             subprocess.check_output(
                                 [*ssh(alias), f"./{folder}/sweep"], timeout=15
                             )
                         )
+
                     self.respond({"grid": grid, "result": check(grid)})
             else:
                 self.send_error(404)
@@ -92,6 +97,7 @@ if __name__ == "__main__":
         or not re.fullmatch(r"gp-[0-9]{8}T[0-9]{6}Z", guest[1])
     ):
         parser.error("expected a local SSH alias and gp-YYYYMMDDTHHMMSSZ")
+
     server = ThreadingHTTPServer(
         ("127.0.0.1", 3000), partial(Handler, directory=str(ROOT / "console"))
     )

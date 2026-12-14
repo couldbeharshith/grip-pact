@@ -16,23 +16,27 @@ Batch batch;
 Plant *plant;
 pid_t actors[MAX_JOBS][MAX_PEERS + 1];
 Instant origin;
+
 Instant now_ns(void) {
   struct timespec t;
   if (clock_gettime(CLOCK_MONOTONIC, &t))
     _exit(70);
   return t.tv_sec * 1000000000ULL + t.tv_nsec;
 }
+
 void sleep_ms(unsigned ms) {
   struct timespec t = {ms / 1000, (ms % 1000) * 1000000};
   while (nanosleep(&t, &t) < 0 && errno == EINTR) {
   }
 }
+
 void inject_delay(unsigned j, unsigned ms) {
   atomic_store(&plant[j].injection, batch.fault);
   atomic_store(&plant[j].stall_begin, now_ns() - origin);
   sleep_ms(ms);
   atomic_store(&plant[j].stall_end, now_ns() - origin);
 }
+
 static unsigned number(unsigned lo, unsigned hi) {
   char input[32], *tail;
   if (scanf("%31s", input) != 1)
@@ -42,6 +46,7 @@ static unsigned number(unsigned lo, unsigned hi) {
     exit(64);
   return (unsigned)n;
 }
+
 static void read_plan(void) {
   batch.count = number(1, MAX_JOBS);
   batch.fault = number(0, KILL_WORKER_RECOVER);
@@ -56,6 +61,7 @@ static void read_plan(void) {
     p->budget_ms = number(5, 100);
     p->capacity = number(0, 500000);
     p->recovery_ms = number(80, 500);
+
     for (unsigned i = 0; i < p->count; i++) {
       Rule *r = &p->peers[i];
       r->before = number(0, 100000);
@@ -68,6 +74,7 @@ static void read_plan(void) {
       r->error = number(0, 100000);
     }
   }
+
   batch.victim = number(0, batch.plan[batch.target].count - 1);
   char extra;
   if (scanf(" %c", &extra) != EOF)
@@ -85,8 +92,10 @@ static int start_actors(void) {
         _exit(run_actor(j, i));
       actors[j][i] = child;
     }
+
   return 0;
 }
+
 static int supervise(bool recover) {
   pid_t server = fork();
   if (server < 0)
@@ -104,6 +113,7 @@ static int supervise(bool recover) {
         printf("{\"killed\":%d}\n", server);
         return supervise(true);
       }
+
       return 70;
     }
     if (got < 0 && errno != EINTR)
@@ -113,12 +123,14 @@ static int supervise(bool recover) {
   kill(server, SIGKILL);
   return 71;
 }
+
 int main(int argc, char **argv) {
   if (argc == 2 && !strcmp(argv[1], "--explore"))
     return explore();
   bool recover = argc == 2 && !strcmp(argv[1], "--recover");
   if (argc != 1 && !recover)
     return 64;
+
   // Flush each complete NDJSON line, including the marker before SIGKILL.
   // Unbuffered formatting can issue many writes per event on QNX.
   static char output[4096];
@@ -131,6 +143,7 @@ int main(int argc, char **argv) {
     perror("arena lock");
     return 77;
   }
+
   plant = mmap(NULL, sizeof(Plant) * batch.count, PROT_READ | PROT_WRITE,
                MAP_SHARED | MAP_ANON, -1, 0);
   if (plant == MAP_FAILED)
@@ -153,6 +166,7 @@ int main(int argc, char **argv) {
     atomic_init(&plant[j].rejected_at, 0);
     atomic_init(&plant[j].rejection, 0);
   }
+
   origin = now_ns();
   pid_t device = fork();
   if (device < 0)
@@ -161,6 +175,7 @@ int main(int argc, char **argv) {
     _exit(run_endpoint());
   int result = start_actors() == 0 ? supervise(recover) : 70;
   sleep_ms(40);
+
   for (unsigned j = 0; j < batch.count; j++)
     for (unsigned i = 0; i <= batch.plan[j].count; i++) {
       pid_t child = actors[j][i];
@@ -171,6 +186,7 @@ int main(int argc, char **argv) {
         kill(child, SIGKILL);
         waitpid(child, &status, 0);
       }
+
       printf("{\"exit\":%d,\"code\":%d}\n", child,
              WIFEXITED(status) ? WEXITSTATUS(status) : -WTERMSIG(status));
     }
@@ -179,6 +195,7 @@ int main(int argc, char **argv) {
   if (waitpid(device, &device_status, 0) != device || !WIFEXITED(device_status) ||
       WEXITSTATUS(device_status) != 0)
     return 73;
+
   for (unsigned j = 0; j < batch.count; j++)
     printf("{\"plant\":%u,\"applications\":%u,\"secured\":%u,"
            "\"applied_ns\":%llu,\"injection\":%u,\"stall_begin_ns\":%llu,"

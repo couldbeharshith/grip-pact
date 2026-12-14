@@ -7,6 +7,7 @@ const fields = {
   recovery: ["Recovery", 80, 500],
   capacity: ["Combined minimum", 0, 500000],
 };
+
 const rules = {
   before: ["Before", 0, 100000],
   after: ["After", 0, 100000],
@@ -17,6 +18,7 @@ const rules = {
   error: ["Bias ≤", 0, 100000],
   weight: ["Add", 0, 1],
 };
+
 function input(item, k, [title, min, max], name) {
   const el = document.createElement("input");
   el.type = k === "weight" ? "checkbox" : "number";
@@ -30,6 +32,7 @@ function input(item, k, [title, min, max], name) {
     (item[k] = k === "weight" ? Number(el.checked) : el.valueAsNumber);
   return el;
 }
+
 function validate(plan) {
   const limit = (n, a, b) => {
     if (!Number.isInteger(n) || n < a || n > b)
@@ -42,6 +45,7 @@ function validate(plan) {
   function verify(obj, fields) {
     for (const [k, [, a, b]] of Object.entries(fields)) limit(obj[k], a, b);
   }
+
   limit(plan.jobs.length, 1, 6);
   limit(plan.resources.length, 1, 16);
   plan.resources.forEach(label);
@@ -50,6 +54,7 @@ function validate(plan) {
     limit(job.mask, 1, (1 << plan.resources.length) - 1);
     verify(job, fields);
     limit(job.peers.length, 2, 5);
+
     for (const p of job.peers) {
       label(p.name);
       label(p.unit);
@@ -59,6 +64,7 @@ function validate(plan) {
     }
   }
 }
+
 export function editor(original, focus, download, apply) {
   let plan = structuredClone(original);
   const dialog = $("editor");
@@ -87,6 +93,7 @@ export function editor(original, focus, download, apply) {
     );
     const table = document.createElement("table"),
       head = table.insertRow();
+
     for (const text of [
       "Participant",
       ...Object.values(rules).map((r) => r[0]),
@@ -95,12 +102,14 @@ export function editor(original, focus, download, apply) {
       th.textContent = text;
       head.append(th);
     }
+
     for (const p of job.peers) {
       const row = table.insertRow();
       row.insertCell().textContent = p.name + " (" + p.unit + ")";
       for (const [k, f] of Object.entries(rules))
         row.insertCell().append(input(p, k, f, p.name));
     }
+
     $("bounds").replaceChildren(table);
   }
   function handle(fn) {
@@ -111,6 +120,7 @@ export function editor(original, focus, download, apply) {
       $("problem").textContent = e.message;
     }
   }
+
   $("form").onsubmit = (e) => {
     e.preventDefault();
     handle(() => {

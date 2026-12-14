@@ -48,6 +48,7 @@ const { chromium } = require("playwright-core"),
       fs.writeFileSync("build/check.png", Buffer.from(data, "base64"));
       return;
     }
+
     const ff = spawn(
       process.env.FFMPEG || "ffmpeg",
       [
@@ -81,11 +82,13 @@ const { chromium } = require("playwright-core"),
     const done = once(ff, "exit");
     await p.exposeFunction("storeFrame", async (frame, n) => {
       const buf = Buffer.from(frame, "base64");
+
       for (let i = 0; i < n; i++)
         if (!ff.stdin.write(buf)) await once(ff.stdin, "drain");
     });
     await p.evaluate(async () => {
       const film = document.getElementById("film");
+
       for (let i = 0; i < 152 * 24;) {
         const t = i / 24;
         let n = 1;

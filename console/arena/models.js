@@ -1,5 +1,6 @@
 import * as T from "../vendor/three.module.js";
 import { station } from "../scene.js";
+
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ink = 0x193347,
   white = 0xeef5f7,
@@ -7,6 +8,7 @@ const ink = 0x193347,
   steel = 0x7f97a7,
   yellow = 0xffae21,
   red = 0xd55032;
+
 export function model(node, mode) {
   if (mode === "wafer") {
     const draw = station(node);
@@ -18,6 +20,7 @@ export function model(node, mode) {
         false,
       );
   }
+
   const bridge = mode === "bridge",
     scene = new T.Scene(),
     camera = new T.OrthographicCamera(-6, 6, 3, -3, 0.1, 120);
@@ -51,6 +54,7 @@ export function model(node, mode) {
     o.add(m);
     return m;
   }
+
   const box = (...a) => part(scene, ...a);
   const disk = (o, x, y, z, r, h, c) => part(o, x, y, z, r, h, r, c, cylinder);
   function group(x, y, z) {
@@ -59,6 +63,7 @@ export function model(node, mode) {
     scene.add(o);
     return o;
   }
+
   const pins = [];
   function pin(x, y, z) {
     const el = document.createElement("span");
@@ -67,6 +72,7 @@ export function model(node, mode) {
     pins.push({ el, pos: new T.Vector3(x, y, z) });
     return el;
   }
+
   box(0, -0.13, 0, 42, 0.24, 42, 0xd7e3ea);
   const grid = new T.GridHelper(32, 32, 0xb9cbd5, 0xb9cbd5);
   scene.add(grid);
@@ -74,6 +80,7 @@ export function model(node, mode) {
   if (bridge) {
     // Modular truss, three telescoping support units and a clamped payload.
     const mounts = [];
+
     for (const x of [-3.25, 0, 3.25]) {
       const leg = group(x, 0, 0),
         c = x === 0 ? yellow : teal;
@@ -84,6 +91,7 @@ export function model(node, mode) {
         disk(leg, 0, 1.22, z, 0.168, 1.13, steel);
         disk(leg, 0, 1.6, z, 0.27, 0.32, c);
         disk(scene, x, 1.81, z, 0.29, 0.19, ink);
+
         for (const dx of [-0.48, 0.48])
           disk(leg, dx, 0.36, z, 0.054, 0.05, ink);
       }
@@ -92,6 +100,7 @@ export function model(node, mode) {
       const lamp = box(x, 1.965, 1.15, 0.44, 0.082, 0.05, ink);
       mounts.push({ leg, lamp });
     }
+
     for (let i = -4; i <= 4; i++) {
       box(i, 2.18, 0, 0.97, 0.2, 2.45, white);
       box(i, 2.29, 0, 0.82, 0.03, 1.66, steel);
@@ -102,12 +111,14 @@ export function model(node, mode) {
         disk(scene, i, 2.85, z, 0.075, 0.04, steel);
       }
     }
+
     for (const z of [-1.14, 1.14]) {
       box(0, 2.81, z, 8.98, 0.094, 0.13, ink);
       box(0, 2.09, z, 8.98, 0.15, 0.16, ink);
       for (const side of [-1, 1])
         box(4.42 * side, 2.49, z, 0.12, 0.71, 0.16, yellow);
     }
+
     box(0, 2.44, 0, 2, 0.25, 1.5, ink);
     box(0, 2.91, 0, 1.85, 0.75, 1.36, yellow);
     box(0, 3.3, 0, 1.9, 0.12, 1.42, white);
@@ -148,6 +159,7 @@ export function model(node, mode) {
         [4, 2.35],
       ],
     ];
+
     for (const [x, z, w, d] of [
       [-2, 0, 5.5, 1.3],
       [0, -1, 1.3, 5.35],
@@ -155,6 +167,7 @@ export function model(node, mode) {
       [0, 2.35, 9.55, 1.34],
     ]) {
       box(x, 0.03, z, w, 0.058, d, 0x859dab);
+
       for (const side of [-1, 1])
         box(
           x + (w < d ? side * 0.6 : 0),
@@ -166,6 +179,7 @@ export function model(node, mode) {
           white,
         );
     }
+
     for (const [x, z] of [
       [0, 0],
       [0, -1.5],
@@ -175,6 +189,7 @@ export function model(node, mode) {
       [4, -1.5],
     ]) {
       box(x, 0.081, z, 1.22, 0.03, 1.22, ink);
+
       for (let i = -2; i <= 2; i++)
         box(x + i * 0.216, 0.104, z, 0.068, 0.018, 1, yellow).rotation.y = 0.22;
     }
@@ -184,12 +199,14 @@ export function model(node, mode) {
       [4.32, 0.39],
     ]) {
       box(x, 0.095, z, 1.24, 0.15, 1, ink);
+
       for (const dx of [-0.3, 0.3])
         for (const dz of [-0.21, 0.21]) {
           box(x + dx, 0.49, z + dz, 0.56, 0.64, 0.39, 0xcc9154);
           box(x + dx, 0.82, z + dz, 0.1, 0.02, 0.39, white);
         }
     }
+
     const rovers = routes.map((route, i) => {
       const robot = group(0, 0, 0),
         c = [teal, yellow, 0x4965b0, 0x994f80][i];
@@ -224,6 +241,7 @@ export function model(node, mode) {
     });
     update = (states) => rovers.forEach((place, i) => place(states[i]));
   }
+
   let theta = bridge ? 0.41 : -0.23,
     tilt = bridge ? 0.4 : 0.8;
   function draw() {
@@ -240,12 +258,14 @@ export function model(node, mode) {
     camera.lookAt(0, center, 0);
     camera.updateMatrixWorld();
     renderer.render(scene, camera);
+
     for (const { el, pos } of pins) {
       const v = pos.clone().project(camera);
       el.style.left = ((1 + v.x) * w) / 2 + "px";
       el.style.top = ((1 - v.y) * h) / 2 + "px";
     }
   }
+
   node.onpointerdown = (e) => node.setPointerCapture(e.pointerId);
   node.onpointermove = (e) => {
     if (node.hasPointerCapture(e.pointerId)) {

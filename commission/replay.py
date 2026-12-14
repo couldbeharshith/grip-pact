@@ -20,24 +20,28 @@ def read(path):
             reader.fieldnames == ["surface", "elapsed_ns", "suction"],
             "Expected surface,elapsed_ns,suction exactly once in order",
         )
+
         for row in reader:
             check(
                 None not in row and all(v and v.strip() for v in row.values()),
                 f"Missing or extra field at line {reader.line_num}",
             )
             value = Decimal(row["suction"])
+
             check(
                 value.is_finite()
                 and value.copy_abs() <= 1_000_000
                 and value.as_tuple().exponent >= -1000,
                 f"Invalid signal at line {reader.line_num}",
             )
+
             points = trials[row["surface"]]
             t = int(row["elapsed_ns"])
             check(t >= 0 and (not points or points[-1][0] < t), "Nonmonotonic input")
             # Quantize down to tenths, keeping negative observations for scoring.
             numerator, denominator = value.as_integer_ratio()
             points.append((t, numerator * 10 // denominator))
+
     check(trials and all(len(v) > 1 for v in trials.values()), "Missing measurements")
     return trials
 
@@ -46,6 +50,7 @@ def evaluate(points, rate, horizon_ms, threshold):
     times = [t for t, v in points]
     checked = grants = breaches = crossings = withheld = eligible = 0
     worst = None
+
     for i, (t, value) in enumerate(points):
         k = bisect_left(times, t + horizon_ms * 1000000, lo=i + 1)
         if k == len(points):
@@ -61,11 +66,13 @@ def evaluate(points, rate, horizon_ms, threshold):
             gap = lower - actual
             if worst is None or gap > worst[0]:
                 worst = (gap, t, end, value, lower, actual)
+
         if lower >= threshold:
             grants += 1
             crossings += actual < threshold
         elif actual >= threshold:
             withheld += 1
+
     check(checked, "Horizon exceeds trace")
     return (checked, grants, breaches, crossings, withheld), worst, eligible
 
@@ -85,6 +92,7 @@ def main():
         action="store_true",
         help="exit 1 for any lower-bound violation",
     )
+
     args = parser.parse_args()
     check(
         0 <= args.rate <= 1000 and args.threshold > 0 and args.ms > 0,
@@ -95,6 +103,7 @@ def main():
     print(
         "surface  windows  grants  bound_misses  threshold_misses  withheld_above  eligible"
     )
+
     for name, points in read(args.csv).items():
         counts, worst, eligible = evaluate(
             points, args.rate * 10, args.ms, args.threshold * 10
@@ -108,6 +117,7 @@ def main():
             print(
                 f"  worst at {t / 1e6:.3f} to {end / 1e6:.3f} ms, start {value / 10}, floor {lower / 10}, observed {actual / 10}"
             )
+
     total = list(map(sum, zip(*results)))
     print("ALL", *total)
     if empty:

@@ -22,12 +22,14 @@ def capture(alias):
     session = secrets.token_hex(12)
     name = "link-" + session
     guest = ssh(alias)
+
     reply = subprocess.run(
         [*guest, f"umask 077; cat > {name} && chmod 700 {name} && cat {name}"],
         input=binary,
         capture_output=True,
         check=True,
     )
+
     check(reply.stdout == binary, "Deployment mismatch")
     db = ROOT / "captures" / (name + ".sqlite")
     db.parent.mkdir(exist_ok=True)
@@ -37,6 +39,7 @@ def capture(alias):
         "CREATE TABLE effects(session TEXT, token INTEGER PRIMARY KEY, at_ns INTEGER)"
     )
     runs = []
+
     for mode in ["late_ack", "late_receipt"] * 3:
         token = secrets.randbits(62) + 1
         with subprocess.Popen(
@@ -57,6 +60,7 @@ def capture(alias):
                 stamp = time.monotonic_ns()
                 send(b"P")
                 pairs.append([ping, stamp, receive()])
+
             grant = receive()
             check(grant.startswith(f"grant {token} "), "No authority")
             if mode == "late_receipt":
@@ -64,18 +68,21 @@ def capture(alias):
             receipt = time.monotonic_ns()
             lo, hi = bounds(pairs)
             issued = int(grant.split()[2])
+
             if receipt + hi < issued + 40000000 and receipt + lo >= issued:
                 # Model effect at receipt. Durable counter is committed before ACK.
                 with con:
                     con.execute(
                         "INSERT INTO effects VALUES(?,?,?)", (session, token, receipt)
                     )
+
             if mode == "late_ack":
                 time.sleep(0.075)
             send(b"A")
             overrun = receive()
             locked = receive()
             check(proc.wait(timeout=5) == 0, "Guest did not lock")
+
             runs.append(
                 dict(
                     mode=mode,
@@ -88,6 +95,7 @@ def capture(alias):
                     locked=locked,
                 )
             )
+
     con.close()
     with sqlite3.connect(db) as con:
         effects = con.execute("SELECT * FROM effects ORDER BY at_ns").fetchall()
@@ -104,6 +112,7 @@ def bounds(pairs):
     check(len(pairs) == 8, "Incomplete calibration")
     lo, hi = [], []
     prev = 0
+
     for ping, stamp, pong in pairs:
         a, b = int(ping.split()[1]), int(pong.split()[1])
         check(
@@ -113,6 +122,7 @@ def bounds(pairs):
         prev = b
         lo.append(a - stamp)
         hi.append(b - stamp)
+
     check(max(lo) <= min(hi), "Clock discontinuity")
     return max(lo), min(hi)
 
@@ -122,6 +132,7 @@ def audit(data, log=print):
     runs = data["runs"]
     check(len({r["token"] for r in runs}) == 6, "Repeated or missing token")
     expected = []
+
     for r, mode in zip(runs, ["late_ack", "late_receipt"] * 3, strict=True):
         check(r["mode"] == mode and r["session"] == data["session"], "Session reset")
         lo, hi = bounds(r["pairs"])
@@ -130,6 +141,7 @@ def audit(data, log=print):
         _, start, finish = r["overrun"].split()
         start, finish = int(start), int(finish)
         locked = int(r["locked"].split()[1])
+
         check(
             r["grant"] == f"grant {token} {grant}"
             and r["locked"] == f"locked {locked}"
@@ -139,6 +151,7 @@ def audit(data, log=print):
             and locked >= finish + 50000000,
             "Invalid guest result",
         )
+
         a, b = r["receipt"] + lo - start, r["receipt"] + hi - start
         check(grant - start <= a <= b < finish - start, "Outside callback")
         if mode == "late_ack":
@@ -146,6 +159,7 @@ def audit(data, log=print):
             expected.append([r["session"], token, r["receipt"]])
         else:
             check(a >= 40000000, "Ambiguous expiry")
+
         log(
             mode,
             round(a / 1e6, 3),
@@ -154,6 +168,7 @@ def audit(data, log=print):
             round((finish - start) / 1e6, 3),
             "ms | LOCKED",
         )
+
     check(data["effects"] == expected, "Controller counter mismatch")
 
 
@@ -162,6 +177,7 @@ if __name__ == "__main__":
     live = len(sys.argv) == 2
     data = capture(sys.argv[1]) if live else strict_json(path.read_bytes())
     audit(data)
+
     for mutate in ["reset", "drift", "loss"]:
         copy = json.loads(json.dumps(data))
         row = copy["runs"][0]
@@ -171,10 +187,12 @@ if __name__ == "__main__":
             row["pairs"][-1][1] += 100000000
         else:
             copy["effects"].pop()
+
         try:
             audit(copy,lambda *args:None)
         except ValueError:
             continue
         raise ValueError("Accepted " + mutate)
+
     if live:
         path.write_text(json.dumps(data, indent=2) + "\n", newline="\n")

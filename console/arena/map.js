@@ -29,6 +29,7 @@ export function dependencyMap(node, plan, onSelect) {
     holder.append(b);
     return { b, y, detail };
   }
+
   const jobs = plan.jobs.map((j, i) =>
     block(j.name, i, plan.jobs.length, false),
   );
@@ -36,6 +37,7 @@ export function dependencyMap(node, plan, onSelect) {
     block(name, i, plan.resources.length, true),
   );
   const links = [];
+
   for (const [i, job] of plan.jobs.entries())
     for (const [k, res] of resources.entries()) {
       if (!(job.mask & (1 << k))) continue;
@@ -50,11 +52,13 @@ export function dependencyMap(node, plan, onSelect) {
       svg.append(line);
       links.push({ i, k, line });
     }
+
   let last;
   return (states, focus) => {
     const change = focus + states.map((s) => s.phase).join("/");
     if (last === change) return;
     last = change;
+
     for (const r of resources) {
       r.detail.textContent = "Free";
       r.b.dataset.mode = "free";
@@ -63,6 +67,7 @@ export function dependencyMap(node, plan, onSelect) {
       job.detail.textContent = "J" + (i + 1) + " · " + states[i].phase;
       job.b.classList.toggle("focus", i === focus);
     });
+
     for (const { i, k, line } of links) {
       const { phase, failed } = states[i],
         holds = !["idle", "done", "denied", "wait"].includes(phase);

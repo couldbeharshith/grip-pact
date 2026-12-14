@@ -1,4 +1,5 @@
 import { station } from "../scene.js";
+
 const $ = (id) => document.getElementById(id),
   canvas = $("film"),
   c = canvas.getContext("2d", { alpha: false });
@@ -49,14 +50,17 @@ const motion = station($("model")),
 await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 const clamp = (v) => Math.max(0, Math.min(1, v)),
   mix = (a, b, r) => a + (b - a) * r;
+
 function ease(v) {
   const u = clamp(v);
   return u * u * (3 - 2 * u);
 }
+
 function box(x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(x, y, w, h);
 }
+
 function rule(x, y, X, Y, col, w = 2, dash = []) {
   c.save();
   c.setLineDash(dash);
@@ -68,6 +72,7 @@ function rule(x, y, X, Y, col, w = 2, dash = []) {
   c.stroke();
   c.restore();
 }
+
 function circle(x, y, r, col, stroke = 0) {
   c.beginPath();
   c.arc(x, y, r, 0, Math.PI * 2);
@@ -80,6 +85,7 @@ function circle(x, y, r, col, stroke = 0) {
     c.fill();
   }
 }
+
 function type(
   s,
   x,
@@ -97,8 +103,10 @@ function type(
   c.textBaseline = "alphabetic";
   c.fillText(s, x, y, max);
 }
+
 const mono = (s, x, y, size, col, align = "left") =>
   type(s, x, y, size, col, 400, align, "Consolas");
+
 function lines(ss, x, y, size, col = ink, weight = 500, limit = 1400) {
   ss.forEach((s, i) =>
     type(
@@ -114,6 +122,7 @@ function lines(ss, x, y, size, col = ink, weight = 500, limit = 1400) {
     ),
   );
 }
+
 function fade(v, fn) {
   if (v <= 0) return;
   c.save();
@@ -121,21 +130,25 @@ function fade(v, fn) {
   fn();
   c.restore();
 }
+
 function tag(s, x, y, w, col = ink, fg = "white") {
   box(x, y, w, 52, col);
   type(s, x + w / 2, y + 36, 27, fg, 600, "center", "Segoe UI", w - 22);
 }
+
 function pointer(x, y, X, Y, col) {
   rule(x, y, X, Y, col, 3);
   circle(x, y, 6, col);
   circle(x, y, 13, col, 2);
 }
+
 function header(k, dark = false) {
   const col = dark ? paper : ink,
     a = dark ? mint : teal;
   for (const i of [-1, 1]) {
     const x = 88 + i * 20;
     rule(x, 48, x, 84, a, 4);
+
     for (const y of [48, 84]) rule(x, y, x - i * 10, y, a, 4);
   }
   circle(88, 66, 9, a, 4);
@@ -143,19 +156,23 @@ function header(k, dark = false) {
   type(names[k], 1530, 77, 28, col, 600, "right");
   rule(68, 111, 1532, 111, dark ? "#33495d" : "#bacbd6", 1.5);
 }
+
 function note(s, dark = false) {
   box(0, 790, 1600, 110, dark ? "#112942" : ink);
   box(70, 822, 6, 46, mint);
   type(s, 100, 857, 34, paper, 500, "left", "Segoe UI", 1420);
 }
+
 function shot(name, x, y, w, h, sx = 0, sy = 0, sw = 1728, sh = 1296) {
   c.drawImage(photos[name], sx, sy, sw, sh, x, y, w, h);
 }
+
 const frozen = document.createElement("canvas");
 frozen.width = 1600;
 frozen.height = 900;
 const ctx = frozen.getContext("2d");
 let last;
+
 function rig(ms, release, x, y, w, h, zoom = 1, good = false) {
   const key = [ms, release, good].join("-");
   if (key !== last) {
@@ -164,6 +181,7 @@ function rig(ms, release, x, y, w, h, zoom = 1, good = false) {
     ctx.drawImage(source, 0, 0, 1600, 900);
     last = key;
   }
+
   c.save();
   c.beginPath();
   c.rect(x, y, w, h);
@@ -173,6 +191,7 @@ function rig(ms, release, x, y, w, h, zoom = 1, good = false) {
   c.drawImage(frozen, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   c.restore();
 }
+
 function first(t) {
   const ms =
     t < 4
@@ -206,11 +225,13 @@ function first(t) {
         : "The seal leaked. What could the robot have known before it let go?",
   );
 }
+
 function graph(t) {
   type("The reading was right. Then time passed.", 68, 202, 62, ink, 700);
   const tx = (m) => 128 + (m - 300) * 8.45,
     ty = (p) => 292 + (80 - p) * 15;
   const end = t < 6 ? 300 + 55 * ease(t / 4) : 355 + 45 * ease((t - 6) / 4);
+
   for (const p of [80, 75, 70, 65, 60, 55]) {
     mono(p + "", 104, ty(p) + 8, 24, grey, "right");
     rule(
@@ -223,6 +244,7 @@ function graph(t) {
       p === 65 ? [10, 8] : [],
     );
   }
+
   mono("Vacuum (kPa)", 73, 259, 23, grey);
   for (const m of [310, 355, 400])
     mono(m + " ms", tx(m), 722, 25, ink, "center");
@@ -247,6 +269,7 @@ function graph(t) {
     circle(tx(355), ty(p(355)), 10, teal);
     tag("68.75 kPa", tx(355) - 90, 361, 180, teal);
   }
+
   if (end >= 400) {
     rule(tx(400), ty(p(400)), tx(400), 683, rust, 2, [5, 5]);
     tag("57.5 kPa", 815, 624, 158, rust);
@@ -273,6 +296,7 @@ function graph(t) {
         : "GripPact checks the lowest support still possible when the gripper opens.",
   );
 }
+
 function pair(t) {
   const ms = t < 4 ? 160 + 240 * ease(t / 4) : 400 + 235 * clamp((t - 4) / 2.8);
   type("Same leak. Same sensor delay.", 68, 207, 64, ink, 700);
@@ -302,6 +326,7 @@ function pair(t) {
       ms < 400 ? ink : k ? teal : rust,
     );
   }
+
   rule(800, 263, 800, 749, "#adbfcc");
   note(
     t < 4
@@ -309,6 +334,7 @@ function pair(t) {
       : "GripPact blocks release. The source still holds the wafer.",
   );
 }
+
 function guest(t, lost) {
   const r = lost ? run.lost : run.stall,
     ev = r.events;
@@ -343,6 +369,7 @@ function guest(t, lost) {
       step = 1522 / length;
     target(103 + step * i, 965, step, 104);
   }
+
   const a = 1080;
   mono(lost ? "EXPERIMENT 02" : "EXPERIMENT 01", a, 190, 25, mint);
   lines(
@@ -394,6 +421,7 @@ function guest(t, lost) {
     true,
   );
 }
+
 function timing(t) {
   const { events: e, pulse_count: n, max_gap_ns: g } = run.stall;
   const gap = (e[4].ns - e[3].ns) / 1e6,
@@ -404,6 +432,7 @@ function timing(t) {
     end = x + w;
   const pos = (d) => x + (w * d) / 280;
   const d = Math.min(280, 280 * clamp((t - 0.5) / 6.5));
+
   for (const [j, s] of [
     "Sensor process",
     "Timer pulses",
@@ -412,6 +441,7 @@ function timing(t) {
     type(s, 68, 351 + 126 * j, 34, paper);
     rule(x, 340 + 126 * j, end, 340 + 126 * j, "#3a556d", 2);
   }
+
   const trigger = pos(gap);
   for (let a = 10; a <= Math.min(d, 270); a += 10)
     rule(pos(a), 452, pos(a), 480, mint, 4);
@@ -432,11 +462,13 @@ function timing(t) {
     type("Clamp requested", trigger - 5, 646, 29, amber, 600, "right");
     mono("+" + gap.toFixed(2) + " ms", trigger - 5, 691, 33, paper, "right");
   }
+
   if (d >= gap + feedback) {
     circle(pos(gap + feedback), 592, 10, mint);
     type("Clamp confirmed", 1510, 417, 23, mint, 600, "right");
     rule(pos(gap + feedback), 490, pos(gap + feedback), 573, mint);
   }
+
   mono("SCHED_FIFO  15", 70, 747, 23, dim);
   mono(
     n + " pulses received   /   longest gap " + (g / 1e6).toFixed(2) + " ms",
@@ -452,6 +484,7 @@ function timing(t) {
     true,
   );
 }
+
 function broker(t) {
   type("What if the supervisor dies too?", 68, 204, 65, ink, 700);
   const lineset = [
@@ -501,6 +534,7 @@ function broker(t) {
     journal[7],
     journal[8],
   ];
+
   for (let i = 0; i < 7; i++) {
     const at = [0, 0, 0, 2.4, 4.8, 5.9, 7][i];
     fade((t - at) * 3, () =>
@@ -513,16 +547,19 @@ function broker(t) {
       ),
     );
   }
+
   if (cur === 4) tag("Restart denied", 1126, 677, 350, teal);
   note(
     "Separate QNX test. Even after the clamp responds, a person must inspect the cell.",
   );
 }
+
 const count = grid.rows.reduce(
   (acc, row) => acc.map((v, i) => v + Math.max(0, 340 - row[i])),
   [0, 0, 0],
 );
 const blocked = grid.rows.reduce((a, r) => a + Math.max(0, r[2] - 340), 0);
+
 function sweep(t) {
   if (t < 4) {
     type("Run the full experiment.", 68, 199, 61, ink, 700);
@@ -535,6 +572,7 @@ function sweep(t) {
     );
     return;
   }
+
   type("25,600 simulated handoffs", 68, 206, 67, ink, 700);
   type("Releases without enough vacuum at 400 ms", 70, 272, 34, grey);
   ["Last acknowledgment", "Fresh readings only", "GripPact"].forEach(
@@ -581,6 +619,7 @@ function sweep(t) {
       : "Zero unsupported releases in this model. Faster leaks could break the assumption.",
   );
 }
+
 function end(t) {
   rig(160 + 490 * clamp((t - 1) / 6), true, 656, 175, 944, 570, 0.98, true);
   lines(["GripPact"], 68, 287, 109, ink, 750);
@@ -600,6 +639,7 @@ function end(t) {
     "QNX OS 8.0     /     4 simulated cells     /     52 fault and nominal paths verified",
   );
 }
+
 // Measurements from commission/link.json and commission/isolation.json.
 // The moving markers illustrate the trials at a slower pace.
 function timeout(t) {
@@ -607,6 +647,7 @@ function timeout(t) {
   mono("QNX OS 8.0  /  Windows controller simulation  /  6 transfers", 73, 275, 30, dim);
   const x = ms => 432 + ms * 9.6;
   const elapsed = 100 * ease((t - 1) / 5);
+
   for (const [i, label] of ["Late reply", "Late receipt"].entries()) {
     const y = 441 + 182 * i, color = i ? amber : mint;
     type(label, 72, y + 12, 43, paper);
@@ -619,12 +660,14 @@ function timeout(t) {
       circle(x(at),y,16,color,5);
       type(i ? "Expired before action" : "Action recorded", x(at),y+64,33,color,650,i?"center":"left");
     }
+
     fade((t-6)*2,()=>type(i?"0 of 3 applied":"3 of 3 applied",1515,y-32,37,color,700,"right"));
   }
   rule(x(40),359,x(40),712,paper,2,[8,9]);
   mono("40 ms budget",x(40),343,29,paper,"center");
   note(t<6?"Both callbacks overran the budget. Both paths locked without recovery feedback.":"A retry could repeat the first action. Check the controller history before rearming.",true);
 }
+
 function fleet(t) {
   type("One stalled write. Two robots.",70,210,74,ink,700);
   type("West waits 260 ms during intent sync. Can South finish on a separate route?",72,280,36,grey,500);
@@ -645,12 +688,14 @@ function fleet(t) {
         });
       }
     }
+
     fade((t-3.5-i*3)*2,()=>type(i?"10 / 10":"0 / 10",1524,y+18,58,i?teal:rust,700,"right"));
   }
   mono("Median peak callback gap",72,735,27,grey);
   mono("South completions in paired QNX guest trials",1525,735,27,grey,"right");
   note(t<6?"The broker stops serving both routes while it waits inline. The delay is injected.":"A worker keeps the broker responsive. West gets no grant in either configuration.");
 }
+
 function review(t) {
   type("When does the model fail?",70,220,80,paper,700);
   type("A faster motion profile from a published suction study",73,292,40,dim,500);
@@ -660,9 +705,11 @@ function review(t) {
       type(label,75+i*500,569,34,paper);
     });
   }
+
   fade(t-3,()=>type("Reject the loss rate. Keep the interlock.",73,715,54,paper,650));
   note(t<5?"QNX replay of overlapping samples  /  Rocca et al.  /  DOI 10.5281/zenodo.17572045":"Reproduce the decision     ·     python commission/decision.py     ·     github.com/couldbeharshith/grip-pact",true);
 }
+
 const artists = [
   first,
   graph,
@@ -674,6 +721,7 @@ const artists = [
   sweep,
   end, timeout, fleet, review,
 ];
+
 function draw(time) {
   const k = names.findLastIndex((_, i) => time >= cuts[i]),
     t = time - cuts[k],
@@ -695,6 +743,7 @@ window.cover = () => {
   mono("QNX OS 8.0  /  ROBOTICS", 1524, 116, 32, grey, "right");
   rule(80, 158, 1520, 158, "#b0c3ce");
   type("Would you let go?", 800, 304, 135, ink, 750, "center");
+
   for (const k of [0, 1]) {
     rig(650, !k, k * 800, 350, 800, 415, 0.97);
     tag(
@@ -705,5 +754,6 @@ window.cover = () => {
       k ? teal : rust,
     );
   }
+
   rule(800, 376, 800, 846, "#a4bcc9");
 };

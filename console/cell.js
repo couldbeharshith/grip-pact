@@ -24,6 +24,7 @@ $("trade").textContent =
   " supported transfers withheld. These are exhaustive model cases, not failure probabilities.";
 let draw = [() => {}, () => {}],
   frame;
+
 function update() {
   const leak = +$("leak").value,
     lag = +$("lag").value,
@@ -35,6 +36,7 @@ function update() {
   const row = rows[lag],
     go = leak >= row[2],
     unsafe = actual < 65;
+
   for (const id of ["lag", "leak", "time"])
     $(id + "V").textContent = $(id).value + " ms";
   for (const [k, id] of [
@@ -55,6 +57,7 @@ function update() {
     $(id).className = t >= 400 && release && unsafe ? "warn" : "";
     draw[k / 2](t, release, pressure(t), unsafe);
   }
+
   $("aText").textContent =
     t < 160
       ? "Waiting for receiver vacuum."
@@ -84,11 +87,13 @@ function update() {
     (leak >= row[1] ? "allow" : "block") +
     " release. The guarded adapter assumes a maximum loss of 0.25 kPa/ms and requires at least 65 kPa at release.";
 }
+
 function stop() {
   cancelAnimationFrame(frame);
   frame = 0;
   $("play").textContent = "▶  Replay handoff";
 }
+
 for (const slider of document.querySelectorAll("input"))
   slider.oninput = () => {
     stop();
@@ -99,6 +104,7 @@ $("play").onclick = () => {
     stop();
     return;
   }
+
   const start = performance.now();
   $("play").textContent = "Ⅱ  Pause";
   function animate(now) {
@@ -107,8 +113,10 @@ $("play").onclick = () => {
     if (+$("time").value === 740) stop();
     else frame = requestAnimationFrame(animate);
   }
+
   frame = requestAnimationFrame(animate);
 };
+
 update();
 try {
   const { station } = await import("./scene.js");
@@ -116,6 +124,7 @@ try {
   update();
 } catch (error) {
   console.warn(error);
+
   for (const id of ["left", "right"])
     $(id).textContent =
       "Enable WebGL 2 for the 3D view. Decision data remains available.";

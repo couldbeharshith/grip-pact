@@ -3,6 +3,7 @@
 #include "grippact.h"
 #define CASES 4
 extern const Contract cases[CASES];
+
 typedef enum {
   CLEAN,
   OLD,
@@ -19,7 +20,9 @@ typedef enum {
   DECAY,
   FAULTS
 } Fault;
+
 extern const char *const faults[FAULTS];
+
 typedef struct {
   const Contract *c;
   Fault fault;
@@ -28,6 +31,7 @@ typedef struct {
   unsigned requested, observed; // simulated safety output and feedback lines
   Command latest;
 } Plant;
+
 Actuator simulator(Plant *);
 bool sample(void *, Frame *);
 #endif

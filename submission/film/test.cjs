@@ -20,6 +20,7 @@ const { chromium } = require("playwright-core"),
       await p.evaluate(() => document.querySelector("video").duration),
       152,
     );
+
     for (const val of ["40", "91", "11", "106", "116", "129", "142", "0"]) {
       await p.selectOption("#chapter", val);
       await p.waitForFunction((t) => {
@@ -27,6 +28,7 @@ const { chromium } = require("playwright-core"),
         return v.currentTime > t + 0.08 && v.currentTime < t + 0.9 && !v.paused;
       }, Number(val));
     }
+
     await p.setViewportSize({ width: 390, height: 820 });
     assert.equal(await p.evaluate(() => document.body.scrollWidth), 390);
     console.log(

@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString("en-US");
+
 export function inspect(record, j, seek) {
   for (const id of ["decisions", "inspection", "receipt"])
     $(id).replaceChildren();
@@ -20,6 +21,7 @@ export function inspect(record, j, seek) {
     compensated: "Interlock",
     feedback_timeout: "Lock",
   };
+
   for (const r of events) {
     const label = stages[r.event] ?? (r.state === "recover" ? "Fault" : null);
     if (!label) continue;
@@ -29,6 +31,7 @@ export function inspect(record, j, seek) {
     b.onclick = () => seek(r.us);
     $("decisions").append(b);
   }
+
   const plant = rows.find((r) => r.plant === j);
   const servers = rows.filter((r) => r.server).map((r) => r.server);
   $("receipt").textContent = "Job " + (j + 1) + " / " + job.name;
@@ -41,6 +44,7 @@ export function inspect(record, j, seek) {
     div.append(b, p);
     $("inspection").append(div);
   }
+
   line(
     "Broker PID " + servers.join(" → "),
     servers.length === 2
@@ -107,6 +111,7 @@ export function inspect(record, j, seek) {
       "The broker never authorized a change to this job. Inspect the selected event for its reason.",
     );
 }
+
 async function loadStudy() {
   const data = await fetch("records/exploration.json").then((r) => r.json());
   const filters = ["Loss (kPa/s)", "Bias (kPa)", "Action (ms)"].map(
@@ -114,6 +119,7 @@ async function loadStudy() {
       const label = document.createElement("label"),
         list = document.createElement("select");
       list.add(new Option("All", ""));
+
       for (const n of new Set(data.grid.map((r) => r[i])))
         list.add(new Option(n, n));
       list.onchange = update;
@@ -132,6 +138,7 @@ async function loadStudy() {
     );
     const [, , , holds, bad, lost, unsafe, blocked, restored] = totals;
     $("comparison").replaceChildren();
+
     for (const [title, fail, miss] of [
       ["250 kPa/s · no bias allowance", bad, lost],
       ["260 kPa/s · 2 kPa allowance", unsafe, blocked],
@@ -151,6 +158,7 @@ async function loadStudy() {
       el.append(title, bar, out);
       $("comparison").append(el);
     }
+
     $("tradeoff").textContent =
       "Across " +
       fmt(rows.length * 25600) +
@@ -162,6 +170,7 @@ async function loadStudy() {
       fmt(restored) +
       " of them.";
   }
+
   update();
   $("paths").textContent =
     "Four jobs, three resources, " +
@@ -170,4 +179,5 @@ async function loadStudy() {
     fmt(data.leaves) +
     " paths through all modeled completion orders and outcomes. No double allocation or stalled queue occurred. This assumes every active job eventually completes, recovers or locks.";
 }
+
 loadStudy().catch(() => ($("research").hidden = true));

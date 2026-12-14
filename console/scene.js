@@ -33,6 +33,7 @@ export function station(node) {
     parent.add(m);
     return m;
   }
+
   const box = (p, x, y, z, w, h, d, c) =>
     mesh(p, new T.BoxGeometry(w, h, d), c, x, y, z);
   const disk = (p, x, y, z, r, h, c) =>
@@ -41,6 +42,7 @@ export function station(node) {
   const grid = new T.GridHelper(18, 24, 0xb4c3d2, 0xb4c3d2);
   grid.position.y = -0.03;
   scene.add(grid);
+
   for (const z of [-1.55, 1.55]) {
     box(scene, 0, 0, z, 10, 0.08, 0.16, steel);
     for (let x = -4; x <= 4; x++) disk(scene, x, 0.055, z, 0.037, 0.04, ink);
@@ -59,6 +61,7 @@ export function station(node) {
     ])
       disk(rotor, x, y, z, r * k, h, c).rotation.x = Math.PI / 2;
   }
+
   function link(x, y, u, v, w) {
     const len = Math.hypot(u - x, v - y),
       angle = Math.atan2(v - y, u - x);
@@ -75,6 +78,7 @@ export function station(node) {
       steel,
     ).rotation.z = angle;
   }
+
   link(-3.55, 1, -2.9, 3.3, 0.85);
   link(-2.9, 3.3, -1.87, 2.17, 0.62);
   joint(-3.55, 1, 0.54);
@@ -82,6 +86,7 @@ export function station(node) {
   joint(-1.87, 2.17, 0.36);
   box(rotor, -1.69, 2.13, 0, 0.42, 0.35, 1.68, ink);
   const fingers = [];
+
   for (const sign of [-1, 1]) {
     const part = new T.Group();
     rotor.add(part);
@@ -89,6 +94,7 @@ export function station(node) {
     box(part, -1.08, 2.03, 0, 1.43, 0.105, 0.19, steel);
     box(part, -0.54, 2.11, 0, 0.33, 0.08, 0.19, orange);
   }
+
   box(scene, 3.48, 0.2, 0, 1.35, 0.38, 1.55, ink);
   box(scene, 3.48, 2.08, 0, 0.86, 3.7, 0.84, white);
   box(scene, 3.5, 2.1, 0.43, 0.5, 3.4, 0.07, steel);
@@ -111,6 +117,7 @@ export function station(node) {
   const wafer = new T.Group();
   scene.add(wafer);
   disk(wafer, 0, 0, 0, 1.46, 0.09, 0x263a6a);
+
   for (let i = -6; i <= 6; i++)
     for (let j = -6; j <= 6; j++)
       if (Math.hypot(Math.abs(i) + 0.5, Math.abs(j) + 0.5) < 6.9)
@@ -127,6 +134,7 @@ export function station(node) {
   function render() {
     gl.render(scene, camera);
   }
+
   new ResizeObserver(() => {
     const w = node.clientWidth,
       h = node.clientHeight;

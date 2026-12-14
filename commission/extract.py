@@ -32,12 +32,14 @@ def main():
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["surface", "elapsed_ns", "suction"])
+
     with zipfile.ZipFile(args.archive) as z:
         names = sorted(
             n
             for n in z.namelist()
             if n.startswith("fera_piab/dynamic_test/") and n.endswith(SUFFIX)
         )
+
         if len(names) != 10:
             raise ValueError("Expected all ten matching surfaces")
         for name in names:

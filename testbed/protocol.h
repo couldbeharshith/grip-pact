@@ -11,6 +11,7 @@
 #define MAX_PEERS 5
 #define NS 1000000ULL
 typedef uint64_t Instant;
+
 typedef enum {
   WAIT,
   PREPARE,
@@ -24,6 +25,7 @@ typedef enum {
   LOCKED,
   DENIED
 } Phase;
+
 typedef enum {
   NORMAL,
   REFUSE,
@@ -49,25 +51,30 @@ typedef enum {
   KILL_WORKER_ARMED,
   KILL_WORKER_RECOVER
 } Fault;
+
 typedef struct {
   unsigned before, after, minimum, maximum, post_minimum, loss_per_second,
       weight, error;
 } Rule;
+
 typedef struct {
   unsigned mask, count, rounds, lease_ms, monitor_ms, budget_ms, capacity,
       recovery_ms;
   Rule peers[MAX_PEERS];
 } Plan;
+
 typedef struct {
   unsigned count, fault, target, victim;
   Plan plan[MAX_JOBS];
 } Batch;
 
 typedef enum { QUERY, REPORT, TAKE, APPLIED, SECURED } Operation;
+
 typedef struct {
   Instant token, captured;
   unsigned job, op, phase, round, value;
 } Packet;
+
 #define GP_CALL __DIOTF(_DCMD_MISC, 0x76, Packet)
 
 typedef struct {
@@ -77,7 +84,9 @@ typedef struct {
   Instant captured[MAX_PEERS];
   unsigned value[MAX_PEERS];
 } Slot;
+
 extern Batch batch;
+
 typedef struct {
   atomic_uint applied, secured;
   _Atomic Instant applied_at, stall_begin, stall_end;
@@ -85,12 +94,15 @@ typedef struct {
   _Atomic Instant received, grant_token, grant_end, offered, expires, secured_at, rejected_at;
   atomic_uint rejection;
 } Plant;
+
 enum { APPLY_ONCE = 1, SECURE_MASK, OFFLINE };
 enum { APPLIED_OK = 1, EXPIRED_GRANT, REVOKED_GRANT, SECURE_OK };
 extern Plant *plant;
+
 int run_endpoint(void);
 extern pid_t actors[MAX_JOBS][MAX_PEERS + 1];
 extern Instant origin;
+
 Instant now_ns(void);
 void sleep_ms(unsigned);
 void inject_delay(unsigned job, unsigned ms);

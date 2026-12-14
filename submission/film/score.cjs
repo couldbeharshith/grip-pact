@@ -8,10 +8,12 @@ const tau = 2 * Math.PI,
   sin = Math.sin,
   exp = Math.exp;
 let seed = 157;
+
 function noise() {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 2147483648 - 1;
 }
+
 function sound(at, duration, volume, pan, osc) {
   const start = Math.round(at * hz),
     stop = Math.min(n, start + Math.floor(duration * hz));
@@ -22,6 +24,7 @@ function sound(at, duration, volume, pan, osc) {
     right[i] += a * (1 + pan);
   }
 }
+
 function note(at, key, d, gain, pan = 0, pad = false) {
   const f = 440 * 2 ** ((key - 69) / 12);
   sound(at, d, gain, pan, (t) => {
@@ -37,6 +40,7 @@ function note(at, key, d, gain, pan = 0, pad = false) {
           Math.min(1, t / 0.008);
   });
 }
+
 function tick(at, v = 0.045, f = 1450) {
   sound(
     at,
@@ -46,6 +50,7 @@ function tick(at, v = 0.045, f = 1450) {
     (t) => (0.5 * noise() + sin(f * tau * t)) * exp(-84 * t),
   );
 }
+
 function low(at, v = 0.13) {
   sound(
     at,
@@ -58,6 +63,7 @@ function low(at, v = 0.13) {
       Math.min(t * 350, 1),
   );
 }
+
 function glide(at, d) {
   let sm = 0;
   sound(at, d, 0.034, 0.15, (t) => {
@@ -68,6 +74,7 @@ function glide(at, d) {
     );
   });
 }
+
 const harmony = [
   [38, 50, 57, 64, 65, 69, 72],
   [34, 46, 53, 60, 62, 65, 69],
@@ -82,6 +89,7 @@ for (let bar = 0; bar < 37; bar++) {
   const a = bar * 4,
     notes = harmony[bar % 8],
     v = a < 12 ? 0.62 : a >= 40 && a < 80 ? 0.7 : 1;
+
   for (let i = 0; i < 5; i++)
     note(
       a + i * 0.052,
@@ -92,6 +100,7 @@ for (let bar = 0; bar < 37; bar++) {
       true,
     );
   const rhythm = bar % 2 ? [0, 1.5, 2.5, 3.25] : [0, 0.75, 1.25, 2, 3];
+
   for (const [j, beat] of rhythm.entries()) {
     const at = a + beat;
     if (
@@ -110,12 +119,14 @@ for (let bar = 0; bar < 37; bar++) {
     );
     note(at + 0.375, notes[idx], 1.25, 0.015 * v, j % 2 ? -0.55 : 0.55);
   }
+
   if (a >= 12 && a < 106) {
     low(a, 0.09 * v);
     low(a + 2, 0.074 * v);
     note(a + 1.5, notes[0] + 12, 0.77, 0.072 * v);
     if ((a >= 24 && a < 40) || a >= 88) {
       for (let s = 0; s < 16; s++) tick(a + s / 4, s % 2 ? 0.006 : 0.013, 2100);
+
       for (const b of [1, 3])
         sound(
           a + b,
@@ -127,6 +138,7 @@ for (let bar = 0; bar < 37; bar++) {
     }
   }
 }
+
 for (let j = 0; j < 2; j++) {
   const hit = j ? 34.42 : 8.42;
   glide(hit - 2.6, 0.55);
@@ -142,10 +154,12 @@ for (let j = 0; j < 2; j++) {
   tick(hit, 0.15);
   tick(hit + 0.145, 0.054);
 }
+
 for (const t of [2, 6, 11, 17, 21, 28, 32, 40, 55, 67, 78, 91, 95, 106, 116, 129, 142]) {
   glide(t - 0.61, 0.61);
   tick(t, 0.046);
 }
+
 for (let i = 0; i < 25; i++) tick(55.5 + (i * 6.5) / 28, 0.032, 1150);
 for (const t of [
   42.35, 49.72, 61.23, 72.5, 73.6, 80.4, 82.8, 85, 87.4, 95, 96.8, 98.6,
@@ -153,11 +167,13 @@ for (const t of [
   tick(t, 0.086, 1040);
   low(t, 0.105);
 }
+
 for (const [i, k] of [38, 50, 57, 62, 65, 69, 76].entries())
   note(147.8 + i * 0.106, k, 4.1, 0.085, 0);
 const out = Buffer.alloc(n * 4);
 for (let i = 0; i < n; i++) {
   const fade = Math.min(1, i / 1800, (n - i) / (2.5 * hz));
+
   for (const [j, a] of [left, right].entries()) {
     a[i] +=
       (i > 15460 ? 0.14 * a[i - 15460] : 0) +
@@ -168,4 +184,5 @@ for (let i = 0; i < n; i++) {
     );
   }
 }
+
 fs.writeFileSync("build/score.pcm", out);
