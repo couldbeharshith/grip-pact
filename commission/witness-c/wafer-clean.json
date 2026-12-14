@@ -1,0 +1,495 @@
+{
+  "os": "QNX grippact 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
+  "binary": "87ebd2dd943a95b9168570cc9baa4af0533ef76fe3e7997bfdedd9257a5b33f2",
+  "trial": "run-e42c9756cc842d38",
+  "request": {
+    "scene": "wafer",
+    "fault": "clean",
+    "target": 0,
+    "victim": 0,
+    "plan": {
+      "resources": [
+        "Gripper",
+        "Vacuum chuck"
+      ],
+      "jobs": [
+        {
+          "name": "Signal challenge",
+          "mask": 3,
+          "rounds": 2,
+          "lease": 250,
+          "monitor": 400,
+          "budget": 25,
+          "capacity": 0,
+          "recovery": 260,
+          "peers": [
+            {
+              "name": "Recorded suction",
+              "unit": "signal tenths",
+              "before": 238,
+              "after": 199,
+              "minimum": 200,
+              "maximum": 100000,
+              "post": 200,
+              "loss": 420,
+              "weight": 0,
+              "error": 0
+            },
+            {
+              "name": "Alignment",
+              "unit": "%",
+              "before": 96,
+              "after": 96,
+              "minimum": 90,
+              "maximum": 100,
+              "post": 90,
+              "loss": 0,
+              "weight": 0,
+              "error": 0
+            },
+            {
+              "name": "Latch ready",
+              "unit": "bit",
+              "before": 1,
+              "after": 1,
+              "minimum": 1,
+              "maximum": 1,
+              "post": 1,
+              "loss": 0,
+              "weight": 0,
+              "error": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "server": 157646873,
+      "restart": false,
+      "device": "/dev/grippact",
+      "us": 15874
+    },
+    {
+      "index": 1,
+      "us": 22600,
+      "j": 0,
+      "state": "wait",
+      "event": "queued",
+      "tx": "38447465517892",
+      "round": 0,
+      "votes": 0,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 1,
+      "stamp_ns": 22596198,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 0,
+      "log_ns": 22600298
+    },
+    {
+      "actor": 157646869,
+      "j": 0,
+      "peer": 0
+    },
+    {
+      "actor": 157646870,
+      "j": 0,
+      "peer": 1
+    },
+    {
+      "actor": 157646871,
+      "j": 0,
+      "peer": 2
+    },
+    {
+      "actor": 157646872,
+      "j": 0,
+      "peer": 3
+    },
+    {
+      "index": 2,
+      "us": 25318,
+      "j": 0,
+      "state": "prepare",
+      "event": "reserved_all",
+      "tx": "38447465517892",
+      "round": 1,
+      "votes": 0,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 2,
+      "stamp_ns": 25314297,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 0,
+      "log_ns": 25318297
+    },
+    {
+      "timer": 157646873,
+      "armed_ns": 25384397
+    },
+    {
+      "index": 3,
+      "us": 46735,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "38447465517892",
+      "round": 1,
+      "votes": 1,
+      "peer": 0,
+      "value": 238,
+      "age_us": 36,
+      "wal": 2,
+      "stamp_ns": 46699495,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 46732295,
+      "log_ns": 46735794
+    },
+    {
+      "index": 4,
+      "us": 50004,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "38447465517892",
+      "round": 1,
+      "votes": 3,
+      "peer": 1,
+      "value": 96,
+      "age_us": 33,
+      "wal": 2,
+      "stamp_ns": 49970594,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 50000594,
+      "log_ns": 50004194
+    },
+    {
+      "index": 5,
+      "us": 53084,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "38447465517892",
+      "round": 1,
+      "votes": 7,
+      "peer": 2,
+      "value": 1,
+      "age_us": 41,
+      "wal": 2,
+      "stamp_ns": 53043094,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 53080994,
+      "log_ns": 53084694
+    },
+    {
+      "index": 6,
+      "us": 53152,
+      "j": 0,
+      "state": "prepare",
+      "event": "round_ok",
+      "tx": "38447465517892",
+      "round": 2,
+      "votes": 0,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 2,
+      "stamp_ns": 25314297,
+      "checked_ns": 53148494,
+      "ack_ns": 0,
+      "decision_ns": 53148494,
+      "log_ns": 53152094
+    },
+    {
+      "index": 7,
+      "us": 75042,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "38447465517892",
+      "round": 2,
+      "votes": 1,
+      "peer": 0,
+      "value": 238,
+      "age_us": 33,
+      "wal": 2,
+      "stamp_ns": 75009191,
+      "checked_ns": 53148494,
+      "ack_ns": 0,
+      "decision_ns": 75038591,
+      "log_ns": 75042191
+    },
+    {
+      "index": 8,
+      "us": 80886,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "38447465517892",
+      "round": 2,
+      "votes": 5,
+      "peer": 2,
+      "value": 1,
+      "age_us": 38,
+      "wal": 2,
+      "stamp_ns": 80847490,
+      "checked_ns": 53148494,
+      "ack_ns": 0,
+      "decision_ns": 80882690,
+      "log_ns": 80886390
+    },
+    {
+      "index": 9,
+      "us": 80989,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "38447465517892",
+      "round": 2,
+      "votes": 7,
+      "peer": 1,
+      "value": 96,
+      "age_us": 107,
+      "wal": 2,
+      "stamp_ns": 80882890,
+      "checked_ns": 53148494,
+      "ack_ns": 0,
+      "decision_ns": 80986390,
+      "log_ns": 80989990
+    },
+    {
+      "index": 10,
+      "us": 83258,
+      "j": 0,
+      "state": "armed",
+      "event": "intent_synced",
+      "tx": "38447465517892",
+      "round": 2,
+      "votes": 7,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 3,
+      "stamp_ns": 83254990,
+      "checked_ns": 81224190,
+      "ack_ns": 0,
+      "decision_ns": 81224190,
+      "log_ns": 83258790
+    },
+    {
+      "index": 11,
+      "us": 83858,
+      "j": 0,
+      "state": "sent",
+      "event": "dispatch_once",
+      "tx": "38447465517892",
+      "round": 2,
+      "votes": 7,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 3,
+      "stamp_ns": 83854190,
+      "checked_ns": 83854190,
+      "ack_ns": 0,
+      "decision_ns": 83854190,
+      "log_ns": 83858490
+    },
+    {
+      "index": 12,
+      "us": 88458,
+      "j": 0,
+      "state": "confirm",
+      "event": "await_effect",
+      "tx": "38447465517892",
+      "round": 3,
+      "votes": 0,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 4,
+      "stamp_ns": 88454189,
+      "checked_ns": 83854190,
+      "ack_ns": 85953889,
+      "decision_ns": 85953889,
+      "log_ns": 88458289
+    },
+    {
+      "index": 13,
+      "us": 112103,
+      "j": 0,
+      "state": "confirm",
+      "event": "sample",
+      "tx": "38447465517892",
+      "round": 3,
+      "votes": 1,
+      "peer": 0,
+      "value": 199,
+      "age_us": 35,
+      "wal": 4,
+      "stamp_ns": 112067686,
+      "checked_ns": 83854190,
+      "ack_ns": 85953889,
+      "decision_ns": 112099786,
+      "log_ns": 112103386
+    },
+    {
+      "index": 14,
+      "us": 114344,
+      "j": 0,
+      "state": "recover",
+      "event": "bad_effect",
+      "tx": "38447465517892",
+      "round": 3,
+      "votes": 1,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 5,
+      "stamp_ns": 114340786,
+      "checked_ns": 83854190,
+      "ack_ns": 85953889,
+      "decision_ns": 112099786,
+      "log_ns": 114344786
+    },
+    {
+      "index": 15,
+      "us": 137031,
+      "j": 0,
+      "state": "safe",
+      "event": "compensated",
+      "tx": "38447465517892",
+      "round": 3,
+      "votes": 1,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 6,
+      "stamp_ns": 137025083,
+      "checked_ns": 83854190,
+      "ack_ns": 85953889,
+      "decision_ns": 135100783,
+      "log_ns": 137031283
+    },
+    {
+      "complete": true,
+      "ticks": 34,
+      "max_gap_us": 6451,
+      "records": 6,
+      "pulse_ns": [
+        25384397,
+        30672696,
+        35907896,
+        40670595,
+        45687295,
+        50868494,
+        55682093,
+        61178093,
+        66018092,
+        70615992,
+        76481991,
+        80628190,
+        85813389,
+        91086189,
+        95900288,
+        102352187,
+        105985987,
+        111087586,
+        115658385,
+        120723485,
+        125660084,
+        131139384,
+        137131983,
+        140650682,
+        145634782,
+        150844781,
+        155715580,
+        160958180,
+        166070179,
+        170905879,
+        175982178,
+        180886077,
+        185622677,
+        191049476,
+        195949375
+      ]
+    },
+    {
+      "exit": 157646869,
+      "code": 0
+    },
+    {
+      "exit": 157646870,
+      "code": 0
+    },
+    {
+      "exit": 157646871,
+      "code": 0
+    },
+    {
+      "exit": 157646872,
+      "code": 0
+    },
+    {
+      "plant": 0,
+      "applications": 1,
+      "secured": 3,
+      "applied_ns": 84870890,
+      "injection": 0,
+      "stall_begin_ns": 0,
+      "stall_end_ns": 0,
+      "endpoint": 157646868,
+      "secured_ns": 134041883,
+      "rejection": 0,
+      "rejected_ns": 0,
+      "received_ns": 84100290
+    }
+  ],
+  "sha256": "9b307a71e3104a57ccd6c78d7e13170904a3bac6731aa17d902303e5206d4a00",
+  "report": {
+    "final": [
+      "safe"
+    ],
+    "reasons": [
+      "bad_effect"
+    ],
+    "peak": 1,
+    "certificates": {
+      "0": {
+        "floors": [
+          223,
+          96,
+          1
+        ],
+        "horizon_ns": [
+          33844999,
+          27971300,
+          28006700
+        ],
+        "capacity": 0,
+        "witnesses": [
+          {
+            "peer": 0,
+            "rate": 1123,
+            "after": [
+              199,
+              96,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    "actors": 4,
+    "elapsed": 137031
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "csv": "medium.csv",
+  "rate": 42,
+  "threshold": 20,
+  "horizon_ms": 40,
+  "min_grants": 1,
+  "witness": "witness-c",
+  "series": "sinusoidal",
+  "budget": 25,
+  "binary": "87ebd2dd943a95b9168570cc9baa4af0533ef76fe3e7997bfdedd9257a5b33f2",
+  "clock": {
+    "trial": "run-e42c9756cc842d38",
+    "offset_ns": 0,
+    "uncertainty_ns": 0
+  }
+}

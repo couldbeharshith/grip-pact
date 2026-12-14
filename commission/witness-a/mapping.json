@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "csv_sha256": "83ac918cf21d60f8de714e83748f146b0485de6c7ce572f35dd29a6096aa1c60",
+  "series": "grit-220",
+  "interval_ns": [
+    1930169582,
+    1971099854
+  ],
+  "floor_tenths": 221,
+  "minimum_interval_ms": 40,
+  "age_source": "guest monotonic acquisition to grant",
+  "request": {
+    "scene": "wafer",
+    "fault": "clean",
+    "target": 0,
+    "victim": 0,
+    "plan": {
+      "resources": [
+        "Gripper",
+        "Vacuum chuck"
+      ],
+      "jobs": [
+        {
+          "name": "Signal challenge",
+          "mask": 3,
+          "rounds": 2,
+          "lease": 250,
+          "monitor": 400,
+          "budget": 25,
+          "capacity": 0,
+          "recovery": 260,
+          "peers": [
+            {
+              "name": "Recorded suction",
+              "unit": "signal tenths",
+              "before": 236,
+              "after": 218,
+              "minimum": 220,
+              "maximum": 100000,
+              "post": 220,
+              "loss": 350,
+              "weight": 0,
+              "error": 0
+            },
+            {
+              "name": "Alignment",
+              "unit": "%",
+              "before": 96,
+              "after": 96,
+              "minimum": 90,
+              "maximum": 100,
+              "post": 90,
+              "loss": 0,
+              "weight": 0,
+              "error": 0
+            },
+            {
+              "name": "Latch ready",
+              "unit": "bit",
+              "before": 1,
+              "after": 1,
+              "minimum": 1,
+              "maximum": 1,
+              "post": 1,
+              "loss": 0,
+              "weight": 0,
+              "error": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "f8c21b0a493b2ec1bf39904124dd4766baa2d4a7bf62a7daa0b4d7147d91eecb",
+    "reason": [
+      "bad_effect"
+    ],
+    "applications": [
+      1
+    ],
+    "final": [
+      "safe"
+    ],
+    "held": [
+      "Gripper",
+      "Vacuum chuck"
+    ]
+  }
+}

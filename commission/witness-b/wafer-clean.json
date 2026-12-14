@@ -1,0 +1,306 @@
+{
+  "os": "QNX grippact 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
+  "binary": "87ebd2dd943a95b9168570cc9baa4af0533ef76fe3e7997bfdedd9257a5b33f2",
+  "trial": "run-7553242a9d3fd305",
+  "request": {
+    "scene": "wafer",
+    "fault": "clean",
+    "target": 0,
+    "victim": 0,
+    "plan": {
+      "resources": [
+        "Gripper",
+        "Vacuum chuck"
+      ],
+      "jobs": [
+        {
+          "name": "Signal challenge",
+          "mask": 3,
+          "rounds": 2,
+          "lease": 250,
+          "monitor": 400,
+          "budget": 25,
+          "capacity": 0,
+          "recovery": 260,
+          "peers": [
+            {
+              "name": "Recorded suction",
+              "unit": "signal tenths",
+              "before": 236,
+              "after": 218,
+              "minimum": 220,
+              "maximum": 100000,
+              "post": 220,
+              "loss": 350,
+              "weight": 0,
+              "error": 10
+            },
+            {
+              "name": "Alignment",
+              "unit": "%",
+              "before": 96,
+              "after": 96,
+              "minimum": 90,
+              "maximum": 100,
+              "post": 90,
+              "loss": 0,
+              "weight": 0,
+              "error": 0
+            },
+            {
+              "name": "Latch ready",
+              "unit": "bit",
+              "before": 1,
+              "after": 1,
+              "minimum": 1,
+              "maximum": 1,
+              "post": 1,
+              "loss": 0,
+              "weight": 0,
+              "error": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "server": 157163544,
+      "restart": false,
+      "device": "/dev/grippact",
+      "us": 4415
+    },
+    {
+      "index": 1,
+      "us": 16821,
+      "j": 0,
+      "state": "wait",
+      "event": "queued",
+      "tx": "26953116744125",
+      "round": 0,
+      "votes": 0,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 1,
+      "stamp_ns": 16817097,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 0,
+      "log_ns": 16821098
+    },
+    {
+      "actor": 157163540,
+      "j": 0,
+      "peer": 0
+    },
+    {
+      "actor": 157163541,
+      "j": 0,
+      "peer": 1
+    },
+    {
+      "actor": 157163542,
+      "j": 0,
+      "peer": 2
+    },
+    {
+      "actor": 157163543,
+      "j": 0,
+      "peer": 3
+    },
+    {
+      "index": 2,
+      "us": 18887,
+      "j": 0,
+      "state": "prepare",
+      "event": "reserved_all",
+      "tx": "26953116744125",
+      "round": 1,
+      "votes": 0,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 2,
+      "stamp_ns": 18882698,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 0,
+      "log_ns": 18887797
+    },
+    {
+      "timer": 157163544,
+      "armed_ns": 18962597
+    },
+    {
+      "index": 3,
+      "us": 40423,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "26953116744125",
+      "round": 1,
+      "votes": 1,
+      "peer": 0,
+      "value": 236,
+      "age_us": 33,
+      "wal": 2,
+      "stamp_ns": 40389794,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 40419695,
+      "log_ns": 40423195
+    },
+    {
+      "index": 4,
+      "us": 43528,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "26953116744125",
+      "round": 1,
+      "votes": 3,
+      "peer": 1,
+      "value": 96,
+      "age_us": 40,
+      "wal": 2,
+      "stamp_ns": 43487494,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 43523894,
+      "log_ns": 43528294
+    },
+    {
+      "index": 5,
+      "us": 46601,
+      "j": 0,
+      "state": "prepare",
+      "event": "sample",
+      "tx": "26953116744125",
+      "round": 1,
+      "votes": 7,
+      "peer": 2,
+      "value": 1,
+      "age_us": 44,
+      "wal": 2,
+      "stamp_ns": 46556894,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 46597194,
+      "log_ns": 46601594
+    },
+    {
+      "index": 6,
+      "us": 48610,
+      "j": 0,
+      "state": "recover",
+      "event": "margin",
+      "tx": "26953116744125",
+      "round": 1,
+      "votes": 7,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 3,
+      "stamp_ns": 48605594,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 46696694,
+      "log_ns": 48610394
+    },
+    {
+      "index": 7,
+      "us": 72156,
+      "j": 0,
+      "state": "safe",
+      "event": "compensated",
+      "tx": "26953116744125",
+      "round": 1,
+      "votes": 7,
+      "peer": -1,
+      "value": 0,
+      "age_us": 0,
+      "wal": 4,
+      "stamp_ns": 72152291,
+      "checked_ns": 0,
+      "ack_ns": 0,
+      "decision_ns": 70557791,
+      "log_ns": 72156091
+    },
+    {
+      "complete": true,
+      "ticks": 22,
+      "max_gap_us": 5904,
+      "records": 4,
+      "pulse_ns": [
+        18962597,
+        24866997,
+        30014196,
+        34730595,
+        39906495,
+        44537694,
+        49752493,
+        54731093,
+        59836592,
+        65028391,
+        69509591,
+        74539890,
+        79871290,
+        84507989,
+        89841388,
+        94959587,
+        99623587,
+        104595586,
+        109741186,
+        114657485,
+        119695784,
+        124872784,
+        129693083
+      ]
+    },
+    {
+      "exit": 157163540,
+      "code": 0
+    },
+    {
+      "exit": 157163541,
+      "code": 0
+    },
+    {
+      "exit": 157163542,
+      "code": 0
+    },
+    {
+      "exit": 157163543,
+      "code": 0
+    },
+    {
+      "plant": 0,
+      "applications": 0,
+      "secured": 3,
+      "applied_ns": 0,
+      "injection": 0,
+      "stall_begin_ns": 0,
+      "stall_end_ns": 0,
+      "endpoint": 157163539,
+      "secured_ns": 69550591,
+      "rejection": 0,
+      "rejected_ns": 0,
+      "received_ns": 0
+    }
+  ],
+  "sha256": "1d84ede509faf6878272e26e6d01e32e80cae748fcb57247e63887d86aee4ce5",
+  "report": {
+    "final": [
+      "safe"
+    ],
+    "reasons": [
+      "margin"
+    ],
+    "peak": 1,
+    "certificates": {},
+    "actors": 4,
+    "elapsed": 72156
+  }
+}

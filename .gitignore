@@ -1,0 +1,10 @@
+/build/
+/captures/
+/testbed/arena
+__pycache__/
+*.pyc
+/agent_temp/
+.ruff_cache/
+node_modules/
+.env
+.env.*

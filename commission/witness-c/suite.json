@@ -1,0 +1,20 @@
+{
+  "wafer-clean": {
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "8631fe84a5b6b69c453daaeb9292cf8ab45c4d5cfe1a923bea9868a6abe95f7d",
+    "reason": [
+      "bad_effect"
+    ],
+    "applications": [
+      1
+    ],
+    "final": [
+      "safe"
+    ],
+    "held": [
+      "Gripper",
+      "Vacuum chuck"
+    ]
+  }
+}

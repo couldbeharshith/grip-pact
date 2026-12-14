@@ -1,0 +1,7 @@
+{
+  "bridge-slow": {"applications": [0]},
+  "bridge-driver_stall": {"applications": [0]},
+  "bridge-kill": {"held": []},
+  "swarm-jam": {"final": ["locked", "denied", "done", "done"]},
+  "swarm-sync_stall": {"final": ["safe", "denied", "done", "done"], "max_gap_us": 250000}
+}

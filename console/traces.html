@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," /><title>GripPact · Custody lab</title>
+  <link rel="stylesheet" href="lab.css" />
+  <header>
+    <div>
+      <svg
+        width="33"
+        height="33"
+        viewBox="0 0 36 36"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="4"
+      >
+        <path d="M14 4H4v28h10M22 4h10v28H22" />
+        <path stroke="#87e8dc" d="M12 18h12m-6-6v12" /></svg
+      ><a href="/index.html">GripPact</a> <small> / &nbsp; Custody lab</small>
+    </div>
+    <b id="mode">Contract guide</b>
+  </header>
+  <main>
+    <section class="lead">
+      <div>
+        <a href="/index.html">← Handoff simulator</a>
+        <h1 id="title">Wafer handoff</h1>
+      </div>
+      <label class="upload"
+        >↥ &nbsp; Load QNX traces<input
+          type="file"
+          multiple
+          accept=".json"
+          id="files"
+      /></label>
+    </section>
+    <nav id="tabs" aria-label="Process"></nav>
+    <div class="controls">
+      <label
+        >Experiment
+        <select id="fault"></select></label
+      ><button id="launch" hidden>Run on QNX</button
+      ><button id="bundle">Load 52 VMware runs</button
+      ><span id="status" role="status"></span>
+    </div>
+    <div class="grid">
+      <article>
+        <div class="bar">
+          <small id="resource"></small><strong id="state"></strong>
+        </div>
+        <svg
+          viewBox="0 0 600 270"
+          role="img"
+          aria-label="Custody and control diagram"
+        >
+          <defs>
+            <pattern
+              id="dots"
+              width="18"
+              height="18"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="9" cy="9" r=".95" fill="#42617b" />
+            </pattern>
+            <linearGradient id="glass" x2="1" y2="1">
+              <stop stop-color="#c5ffec" />
+              <stop offset="1" stop-color="#60b899" />
+            </linearGradient>
+          </defs>
+          <rect width="600" height="270" fill="url(#dots)" />
+          <g fill="none" stroke="#516e86" stroke-width="1.5">
+            <path d="M108 135H492" stroke-dasharray="6 7" />
+            <circle cx="300" cy="135" r="85" stroke-dasharray="2 8" />
+            <path d="M300 28v22m0 170v22" />
+          </g>
+          <g id="left"></g>
+          <g id="right" transform="translate(600 0) scale(-1 1)"></g>
+          <g id="cargo" transform="translate(300 135)"></g>
+          <g fill="#eef4ec" text-anchor="middle" font-size="14">
+            <text id="from" x="104" y="241"></text>
+            <text id="to" x="496" y="241"></text>
+          </g>
+        </svg>
+        <div class="bar foot">
+          <span id="owner"></span><span id="votes"></span>
+        </div>
+      </article>
+      <article class="side">
+        <small>02 &nbsp; / &nbsp; CONTRACT GATES</small>
+        <div id="gates"></div>
+        <div class="budgets">
+          <div>Freshness<b>320 ms</b></div>
+          <div>Watchdog<b>240 ms</b></div>
+          <div>Recovery<b>300 ms</b></div>
+        </div>
+      </article>
+    </div>
+    <article class="history">
+      <div class="bar">
+        <small>03 &nbsp; / &nbsp; DECISION PATH</small
+        ><button id="play">▶ &nbsp; Play steps</button>
+      </div>
+      <div id="steps"></div>
+      <p id="detail" aria-live="polite"></p>
+    </article>
+    <div id="metrics"></div>
+    <details>
+      <summary>Supervisor crash and restart proof</summary>
+      <p>
+        Separate QNX broker experiment. The controller dies by SIGKILL
+        immediately after the transfer. A second launch encounters the original
+        claim.
+      </p>
+      <pre id="journal"></pre>
+    </details>
+    <footer>
+      <span id="session"></span><span>QNX SDP 8.0 &nbsp; / &nbsp; x86_64</span>
+    </footer>
+  </main>
+  <script type="module" src="lab.js"></script>
+</html>

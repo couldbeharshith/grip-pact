@@ -1,0 +1,26 @@
+{
+  "binary": "87ebd2dd943a95b9168570cc9baa4af0533ef76fe3e7997bfdedd9257a5b33f2",
+  "sync_stall": {
+    "n": 10,
+    "south_completed": 0,
+    "max_gap_ms": 268.092465,
+    "median": {
+      "gap_ms": 265.84616600000004,
+      "stall_ms": 261.10911699999997,
+      "feedback_ms": 29.059946,
+      "callbacks_during_stall": 0.0
+    }
+  },
+  "worker_stall": {
+    "n": 10,
+    "south_completed": 10,
+    "max_gap_ms": 9.332399,
+    "median": {
+      "gap_ms": 8.2353485,
+      "stall_ms": 260.9181165,
+      "feedback_ms": 24.961747000000003,
+      "callbacks_during_stall": 52.0
+    }
+  },
+  "sha256": "0258ef3c2d1c0390e8bf2dcc4dea223c2625f57d05fd1d0e69c707f6892743c4"
+}

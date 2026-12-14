@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GripPact • QNX transaction lab</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b
+          ><svg
+            viewBox="0 0 32 32"
+            width="30"
+            height="30"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+          >
+            <path d="M11 4H3v24h8m10-24h8v24h-8" />
+            <circle cx="16" cy="16" r="6" /></svg
+          >GripPact</b
+        ><span>Transaction lab</span> <a href="../index.html">Wafer simulator</a
+        ><a href="../traces.html">QNX traces</a><a href="../demo.html">Film ↗</a
+        ><small id="network">Checking host</small>
+      </nav>
+    </header>
+    <main>
+      <div class="lead">
+        <div>
+          <h1 id="title">Can the center leg retract?</h1>
+          <p id="intro"></p>
+        </div>
+        <div id="tabs">
+          <button data-scene="wafer">01 &nbsp;Wafer</button
+          ><button data-scene="bridge">02 &nbsp;Bridge</button
+          ><button data-scene="swarm">03 &nbsp;Fleet</button>
+          <button data-scene="eclipse">04 &nbsp;Eclipse</button>
+        </div>
+      </div>
+      <div id="layout">
+        <section>
+          <div id="stage">
+            <div id="wafer" class="view" hidden></div>
+            <div id="bridge" class="view" hidden></div>
+            <div id="swarm" class="view" hidden></div>
+            <div id="eclipse" hidden></div>
+            <button id="toggle">Resource map</button>
+            <div class="tag"><i></i><span id="source">Recorded QNX</span></div>
+            <code id="clock"></code><span id="hint">Drag to orbit</span>
+          </div>
+          <div id="caption">
+            <strong id="phase"></strong><span id="story"></span>
+          </div>
+          <div class="transport">
+            <button id="play" aria-label="Play or pause">▶</button
+            ><button id="step" aria-label="Next decision">▸│</button
+            ><input
+              type="range"
+              min="0"
+              max="1"
+              value="0"
+              id="seek"
+              aria-label="Time"
+            /><select aria-label="Replay speed" id="speed">
+              <option value="guide">Guided</option>
+              <option value=".1">0.1×</option>
+              <option value=".25">0.25×</option>
+              <option value="1">1×</option>
+            </select>
+          </div>
+          <div id="tracks"></div>
+          <div id="decisions"></div>
+          <div class="foot">
+            <span id="stats"></span><button id="save">Save evidence ↓</button
+            ><button id="open">Open run ↑</button
+            ><input id="file" hidden type="file" accept=".json" />
+          </div>
+        </section>
+        <aside>
+          <div class="bar">
+            <h2>Experiment</h2>
+            <button id="reset">Reset</button>
+          </div>
+          <label>Fault injection<select id="fault"></select></label>
+          <div class="grid">
+            <label>Transaction<select id="job"></select></label
+            ><label>Participant<select id="peer"></select></label>
+          </div>
+          <button id="run">Run on QNX &nbsp; →</button>
+          <div id="notice" role="status"></div>
+          <div class="bar rule">
+            <h2>Contract</h2>
+            <button id="edit">Edit limits</button>
+          </div>
+          <div id="resources"></div>
+          <div id="readings"></div>
+          <div id="metric"></div>
+          <div id="witness"></div>
+        </aside>
+      </div>
+      <div id="proof">
+        <div class="bar">
+          <h2>Run evidence</h2>
+          <code id="receipt"></code>
+        </div>
+        <div id="inspection"></div>
+      </div>
+      <details>
+        <summary>
+          Inspect the QNX event log &nbsp; <code id="logmeta"></code>
+        </summary>
+        <div id="events"></div>
+      </details>
+      <details id="scale">
+        <summary>
+          Replay a full batch &nbsp; <code>36 QNX workers · 6 jobs</code>
+        </summary>
+        <div class="study">
+          <p>
+            Six modules request two interfaces each. Each module runs five
+            observers and one driver. Only the resource assignments change
+            between trials. The guest measures from first admission to final
+            release.
+          </p>
+          <div id="timings"></div>
+          <p id="ratio"></p>
+          <button id="shared">Replay shared interfaces →</button>
+          <button id="parallel">Replay independent interfaces →</button>
+          <a href="scale.json.gz" download>Download 20 runs ↓</a>
+        </div>
+      </details>
+      <details id="research">
+        <summary>
+          Test the assumptions &nbsp; <code>QNX sweep · 460,800 schedules</code>
+        </summary>
+        <div class="study">
+          <h2>How much throughput does caution cost?</h2>
+          <p>
+            In this wafer model, release requires 65 kPa at completion. Each
+            reading rounds up to a whole kPa. Compare the same leak onsets and
+            sensor delays under three policies.
+          </p>
+          <div id="filters"></div>
+          <div id="comparison"></div>
+          <p id="tradeoff"></p>
+          <p>
+            The third policy models one new measurement 5 ms later. It checks
+            support at the later completion time. This is a separate simulation
+            on QNX. Live runs never retry a dispatched command.
+          </p>
+          <h2>Can competing reservations deadlock?</h2>
+          <p id="paths"></p>
+          <a href="records/exploration.json" download
+            >Download guest counts ↓</a
+          >
+        </div>
+      </details>
+      <footer>
+        QNX OS 8.0 &nbsp; / &nbsp; VMware x86_64 &nbsp; / &nbsp; Simulated
+        actuators and sensors. Motion illustrates recorded decisions.
+      </footer>
+    </main>
+    <dialog id="editor">
+      <form id="form">
+        <div class="bar">
+          <h2>Edit contract</h2>
+          <button type="button" id="close">Close ×</button>
+        </div>
+        <p id="which"></p>
+        <div id="checks"></div>
+        <div id="limits"></div>
+        <div id="bounds"></div>
+        <p>
+          Bias bounds how much a sensor may overstate its reading. Loss is
+          measured in units per second. Checked readings contribute to the
+          combined minimum. All time fields use milliseconds.
+        </p>
+        <div class="bar">
+          <button type="button" id="export">Export plan ↓</button
+          ><button type="button" id="import">Import plan ↑</button
+          ><input type="file" id="planfile" accept=".json" hidden /><button
+            class="apply"
+          >
+            Apply changes
+          </button>
+        </div>
+        <div id="problem" role="alert"></div>
+      </form>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

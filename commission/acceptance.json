@@ -1,0 +1,262 @@
+{
+  "bridge-clean": {
+    "final": [
+      "done"
+    ],
+    "applications": [
+      1
+    ],
+    "held": [],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "reason": [
+      null
+    ],
+    "max_gap_us": 40000
+  },
+  "bridge-sync_stall": {
+    "granted": [
+      false
+    ],
+    "applications": [
+      0
+    ],
+    "final": [
+      "safe"
+    ],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "reason": [
+      "stale"
+    ]
+  },
+  "bridge-driver_stall": {
+    "granted": [
+      true
+    ],
+    "applications": [
+      0
+    ],
+    "final": [
+      "safe"
+    ],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "reason": [
+      "actuator_timeout"
+    ],
+    "max_gap_us": 40000
+  },
+  "bridge-slow": {
+    "granted": [
+      true
+    ],
+    "applications": [
+      1
+    ],
+    "final": [
+      "safe"
+    ],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "reason": [
+      "actuator_timeout"
+    ],
+    "max_gap_us": 40000
+  },
+  "bridge-kill": {
+    "applications": [
+      1
+    ],
+    "held": [
+      "West span",
+      "Center lock",
+      "East span"
+    ],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "reason": [
+      "unknown_outcome"
+    ]
+  },
+  "swarm-jam": {
+    "final": [
+      "locked",
+      "denied",
+      "done",
+      "done"
+    ],
+    "held": [
+      "West",
+      "Crossing"
+    ],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "11b14fa15662d76588ed196bdbcaaf9b824bb75d1d0763dfc97c8d1969a41c8a",
+    "reason": [
+      "vote_no",
+      "interlocked",
+      null,
+      null
+    ],
+    "max_gap_us": 40000
+  },
+  "swarm-kill": {
+    "final": [
+      "safe",
+      "denied",
+      "denied",
+      "safe"
+    ],
+    "held": [
+      "West",
+      "Crossing",
+      "South",
+      "Dock"
+    ],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "11b14fa15662d76588ed196bdbcaaf9b824bb75d1d0763dfc97c8d1969a41c8a",
+    "reason": [
+      "unknown_outcome",
+      "restart_cancel",
+      "restart_cancel",
+      "unknown_outcome"
+    ]
+  },
+  "swarm-sync_stall": {
+    "final": [
+      "safe",
+      "denied",
+      "done",
+      "safe"
+    ],
+    "held": [
+      "West",
+      "Crossing",
+      "South",
+      "Dock"
+    ],
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "11b14fa15662d76588ed196bdbcaaf9b824bb75d1d0763dfc97c8d1969a41c8a"
+  },
+  "bridge-kill_armed": {
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "final": [
+      "safe"
+    ],
+    "reason": [
+      "unknown_outcome"
+    ],
+    "applications": [
+      0
+    ],
+    "held": [
+      "West span",
+      "Center lock",
+      "East span"
+    ],
+    "max_gap_us": 40000
+  },
+  "bridge-kill_recovery": {
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "final": [
+      "locked"
+    ],
+    "reason": [
+      "vote_no"
+    ],
+    "applications": [
+      0
+    ],
+    "held": [
+      "West span",
+      "Center lock",
+      "East span"
+    ],
+    "max_gap_us": 40000
+  },
+  "swarm-worker_stall": {
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "11b14fa15662d76588ed196bdbcaaf9b824bb75d1d0763dfc97c8d1969a41c8a",
+    "final": [
+      "safe",
+      "denied",
+      "done",
+      "done"
+    ],
+    "reason": [
+      "silence",
+      "interlocked",
+      null,
+      null
+    ],
+    "applications": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "held": [
+      "West",
+      "Crossing"
+    ],
+    "max_gap_us": 40000
+  },
+  "swarm-worker_clean": {
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "11b14fa15662d76588ed196bdbcaaf9b824bb75d1d0763dfc97c8d1969a41c8a",
+    "final": [
+      "done",
+      "done",
+      "done",
+      "done"
+    ],
+    "reason": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "applications": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "held": [],
+    "max_gap_us": 40000
+  },
+  "bridge-kill_before_write": {
+    "target": 0,
+    "victim": 0,
+    "plan_sha256": "203c7737906324f1c7954b90f9d247d90da2caee9e94cb422266e75c36e7dc51",
+    "final": [
+      "safe"
+    ],
+    "reason": [
+      "unknown_outcome"
+    ],
+    "applications": [
+      0
+    ],
+    "held": [
+      "West span",
+      "Center lock",
+      "East span"
+    ],
+    "max_gap_us": 40000
+  }
+}

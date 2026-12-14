@@ -1,0 +1,62 @@
+{
+  "wafer": {
+    "title": "Wafer handoff",
+    "id": "W17",
+    "from": "Gripper A",
+    "to": "Vacuum B",
+    "safe": "Clamp cradle",
+    "n": 3,
+    "labels": ["Grip / N", "Tilt / °", "Vacuum / kPa", "Residual / N"],
+    "ranges": [
+      [18, 30],
+      [0, 3],
+      [65, 90],
+      [0, 2]
+    ]
+  },
+  "lift": {
+    "title": "Tandem lift",
+    "id": "P42",
+    "from": "Hoist",
+    "to": "Carrier pair",
+    "safe": "Lower to stands",
+    "n": 4,
+    "labels": ["Support / %", "Pitch / °", "Left share / %", "Total load / %"],
+    "ranges": [
+      [90, 110],
+      [-2, 2],
+      [45, 55],
+      [98, 102]
+    ]
+  },
+  "aisle": {
+    "title": "Aisle access",
+    "id": "Z09",
+    "from": "Rover A",
+    "to": "Rover B",
+    "safe": "Brake both",
+    "n": 2,
+    "labels": ["A stopped", "Occupants", "Clearance / cm", "B enabled"],
+    "ranges": [
+      [1, 1],
+      [0, 0],
+      [120, 500],
+      [1, 1]
+    ]
+  },
+  "sample": {
+    "title": "Cold transfer",
+    "id": "V03",
+    "from": "Rack",
+    "to": "Cold pod",
+    "safe": "Seal quarantine",
+    "n": 3,
+    "labels": ["Latched", "Temp / 0.1°C", "Seal / N", "Docked"],
+    "ranges": [
+      [1, 1],
+      [20, 80],
+      [8, 14],
+      [1, 1]
+    ]
+  }
+}

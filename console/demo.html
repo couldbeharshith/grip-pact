@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GripPact | The handoff</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #091728;
+      color: #f5f8fa;
+      font:
+        16px "Segoe UI",
+        sans-serif;
+    }
+    main {
+      width: min(100%, max(640px, calc((100dvh - 94px) * 16 / 9)));
+      margin: auto;
+    }
+    .stage {
+      position: relative;
+    }
+    #start {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border: none;
+      cursor: pointer;
+      background: transparent;
+    }
+    #start[hidden] {
+      display: none;
+    }
+    #start span {
+      width: clamp(48px, 6vw, 88px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #092039;
+      color: white;
+      box-shadow: 0 5px 23px #1131503a;
+      font-size: clamp(20px, 2.3vw, 36px);
+      padding-left: 5px;
+    }
+    #start:hover span {
+      background: #006c61;
+    }
+    canvas,
+    video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16/9;
+      background: #091728;
+    }
+    [hidden] {
+      display: none;
+    }
+    #model {
+      width: 1600px;
+      height: 900px;
+      position: fixed;
+      left: -200vw;
+      top: 0;
+      visibility: hidden;
+    }
+    footer,
+    nav {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    footer {
+      padding: 16px;
+      justify-content: space-between;
+    }
+    select,
+    a {
+      color: inherit;
+      background: #122c43;
+      border: 0;
+      padding: 10px 15px;
+      border-radius: 6px;
+      font: inherit;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    a:hover,
+    select:hover {
+      background: #23516a;
+    }
+    a:last-child {
+      background: #82e7cf;
+      color: #091728;
+      font-weight: 600;
+    }
+    @media (max-width: 780px) {
+      main {
+        width: 100%;
+      }
+      footer,
+      nav {
+        gap: 8px;
+        padding: 6px;
+      }
+      select {
+        width: 100%;
+      }
+      a {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <div id="model"></div>
+  <main>
+    <canvas id="film" width="1920" height="1080" hidden></canvas>
+    <div class="stage">
+      <video
+        id="movie"
+        playsinline
+        preload="auto"
+        poster="film/cover.jpg"
+        aria-label="GripPact, a guided wafer handoff with annotated QNX experiments"
+      ></video
+      ><button id="start" aria-label="Play the demo"><span>▶</span></button>
+    </div>
+    <footer>
+      <select aria-label="Jump to chapter" id="chapter"></select>
+      <nav>
+        <a href="GripPact.mp4" download>Download MP4</a
+        ><a href="./">Try the simulator</a
+        ><a href="arena/?case=kill">Replay broker crash ↗</a>
+      </nav>
+    </footer>
+  </main>
+  <script type="module">
+    const movie = document.querySelector("#movie"),
+      chapter = document.querySelector("#chapter");
+    if (new URLSearchParams(location.search).has("render")) {
+      document.querySelector(".stage").hidden = true;
+      document.getElementById("film").hidden = false;
+      await import("./film/director.js");
+    } else {
+      const start = document.querySelector("#start");
+      start.onclick = () => movie.play();
+      movie.onplay = () => {
+        movie.controls = true;
+        start.hidden = true;
+      };
+      movie.onended = () => {
+        movie.controls = false;
+        start.hidden = false;
+      };
+      const names = [
+        "The handoff",
+        "The 45 ms gap",
+        "Two policies",
+        "Freeze the controller",
+        "The watchdog",
+        "After release",
+        "Kill and restart",
+        "25,600 trials",
+        "The decision",
+        "One timeout, two outcomes",
+        "Keeping the fleet moving",
+        "The commissioning test",
+      ];
+      const starts = [0, 11, 28, 40, 55, 67, 78, 91, 106, 116, 129, 142];
+      const clock = (t) =>
+        Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+      names.forEach((n, i) =>
+        chapter.add(new Option(clock(starts[i]) + "   " + n, starts[i])),
+      );
+      movie.ontimeupdate = () => {
+        if (document.activeElement !== chapter)
+          chapter.selectedIndex = starts.findLastIndex(
+            (t) => t <= movie.currentTime,
+          );
+      };
+      chapter.onchange = () => {
+        movie.currentTime = +chapter.value;
+        chapter.blur();
+        movie.play();
+      };
+      // SimpleHTTPRequestHandler lacks byte ranges. A local blob allows reliable chapter seeks.
+      if (location.protocol === "file:") movie.src = "GripPact.mp4";
+      else {
+        const res = await fetch("GripPact.mp4");
+        movie.src = URL.createObjectURL(await res.blob());
+      }
+    }
+  </script>
+</html>

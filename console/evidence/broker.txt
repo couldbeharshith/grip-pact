@@ -1,0 +1,9 @@
+PASS stale fence and early release denied, SIGKILL after transfer, clamp confirmed
+INTERLOCK W17 prior claim exists, no command issued
+W17 fence=38449939655472 interlock armed
+reserve
+engage
+transfer intent
+supervisor killed, outcome unknown
+compensate intent
+clamp confirmed, manual inspection required

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <link rel="icon" href="data:," /><title>GripPact • Wafer laboratory</title>
+  <link rel="stylesheet" href="cell.css" />
+  <header>
+    <strong
+      ><svg
+        width="32"
+        height="32"
+        viewBox="0 0 32 32"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3"
+      >
+        <path d="M11 4H3v24h8m10-24h8v24h-8" />
+        <circle cx="16" cy="16" r="6" /></svg
+      >GripPact</strong
+    >
+    <nav>
+      <a href="arena/">Transaction lab ↗</a>
+      <a aria-current="page" href="/index.html">Handoff simulator</a
+      ><a href="demo.html">▶ Watch demo</a>
+      <a href="traces.html">QNX traces ↗</a>
+    </nav>
+  </header>
+  <main>
+    <div class="lead">
+      <div>
+        <h1>When the seal breaks</h1>
+        <p>
+          One wafer, two release policies. Change when vacuum starts leaking and
+          how late the sensor reports.
+        </p>
+      </div>
+      <button id="play">▶ &nbsp; Replay handoff</button>
+    </div>
+    <div class="pair">
+      <section>
+        <h2>Last acknowledgment <output id="ack"></output></h2>
+        <div class="view" id="left"></div>
+        <p id="aText"></p>
+      </section>
+      <section>
+        <h2>GripPact <output id="pact"></output></h2>
+        <div class="view" id="right"></div>
+        <p id="gText"></p>
+      </section>
+    </div>
+    <div class="deck">
+      <label
+        >Leak starts <output id="leakV"></output
+        ><input type="range" min="161" max="480" value="310" id="leak"
+      /></label>
+      <label
+        >Sensor delay <output id="lagV"></output
+        ><input type="range" min="0" max="79" value="45" id="lag"
+      /></label>
+      <label
+        >Simulation clock <output id="timeV"></output
+        ><input type="range" min="0" max="740" value="650" id="time"
+      /></label>
+    </div>
+    <div id="readout"></div>
+    <details open>
+      <summary>25,600 QNX simulations <span> / wafer W17</span></summary>
+      <div class="analysis">
+        <div>
+          <p>Unsupported releases at 400 ms</p>
+          <div id="bars"></div>
+          <button hidden id="compute">Recompute on QNX</button>
+          <span role="status" id="result"></span>
+        </div>
+        <div>
+          <p id="math"></p>
+          <p id="trade"></p>
+          <a href="grid.json" download>Download decision grid ↓</a> &nbsp;
+          <a href="traces.html">Inspect live IPC and recorded faults ↗</a>
+        </div>
+      </div>
+    </details>
+    <footer>
+      Logical time · QNX 8.0 on VMware · Browser renders recorded C decisions.
+      Support is evaluated at release only. The animation illustrates a loss of
+      support.
+    </footer>
+  </main>
+  <script type="module" src="cell.js"></script>
+</html>
